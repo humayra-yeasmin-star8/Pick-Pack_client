@@ -44,105 +44,85 @@ export function ProductsPage() {
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const { data } = await listProducts({ page: 1, pageSize: 10 });
-        setProducts(data);
-      } catch (err) {
-        console.error("Products list error:", err);
-      }
-    }
-    load();
-  }, [listProducts]);
+  const handleEdit = (id: string) => {
+    setEditingProduct(id);
+    setMode("edit");
+  };
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleDelete = (id: string) => {
+    if (confirm("Are you sure you want to delete this product?")) {
+      deleteProduct(id);
+      setProducts(products.filter((p) => p.id !== id));
+    }
+  };
+
+  const handleCreate = async (data: {
+    name: string;
+    description: string;
+    categoryId: string;
+    price: number;
+    discountedPrice: number | null;
+    unit: string;
+    stockQuantity: number;
+    imageUrl: string | null;
+    isActive: boolean;
+  }) => {
     try {
-      const { data } = await createProduct({
-        name: form.name,
-        description: form.description,
-        categoryId: form.categoryId,
-        price: form.price,
-        discountedPrice: form.discountedPrice,
-        unit: form.unit,
-        stockQuantity: form.stockQuantity,
-        imageUrl: form.imageUrl,
-      });
-      setProducts((prev) => [...prev, data.data]);
-      setForm({
-        name: "",
-        description: "",
-        categoryId: "",
-        price: 0,
-        discountedPrice: null,
-        unit: "kg",
-        stockQuantity: 0,
-        imageUrl: null,
-        isActive: true,
+      await createProduct({
+        name: data.name,
+        description: data.description,
+        categoryId: data.categoryId,
+        price: data.price,
+        discountedPrice: data.discountedPrice,
+        unit: data.unit,
+        stockQuantity: data.stockQuantity,
+        imageUrl: data.imageUrl,
+        isActive: data.isActive,
       });
       setMode("list");
-      // Show success - in real app use toast
-      alert("Product created successfully");
+      listProducts();
     } catch (err) {
       console.error("Create product error:", err);
     }
   };
 
-  const handleEdit = async (productId: string) => {
-    setEditingProduct(productId);
-    const product = products.find((p) => p.id === productId);
-    if (product) {
-      setForm({
-        name: product.name,
-        description: product.description || "",
-        categoryId: product.categoryId || "",
-        price: product.price,
-        discountedPrice: product.discountedPrice,
-        unit: product.unit || "kg",
-        stockQuantity: product.stockQuantity,
-        imageUrl: product.imageUrl,
-        isActive: product.isActive,
-      });
-    }
-    setMode("edit");
-  };
-
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingProduct) return;
+  const handleUpdate = async (id: string, data: {
+    name: string;
+    description: string;
+    categoryId: string;
+    price: number;
+    discountedPrice: number | null;
+    unit: string;
+    stockQuantity: number;
+    imageUrl: string | null;
+    isActive: boolean;
+  }) => {
     try {
-      const { data } = await updateProduct(editingProduct, {
-        name: form.name,
-        description: form.description,
-        categoryId: form.categoryId,
-        price: form.price,
-        discountedPrice: form.discountedPrice,
-        unit: form.unit,
-        stockQuantity: form.stockQuantity,
-        imageUrl: form.imageUrl,
-        isActive: form.isActive,
+      await updateProduct(id, {
+        name: data.name,
+        description: data.description,
+        categoryId: data.categoryId,
+        price: data.price,
+        discountedPrice: data.discountedPrice,
+        unit: data.unit,
+        stockQuantity: data.stockQuantity,
+        imageUrl: data.imageUrl,
+        isActive: data.isActive,
       });
-      setProducts(
-        products.map((p) => (p.id === editingProduct ? data.data : p))
-      );
       setMode("list");
       setEditingProduct(null);
-      alert("Product updated successfully");
+      listProducts();
     } catch (err) {
       console.error("Update product error:", err);
     }
   };
 
-  const handleDelete = async (productId: string) => {
-    if (!confirm("Are you sure you want to delete this product?")) return;
-    try {
-      await deleteProduct(productId);
-      setProducts(products.filter((p) => p.id !== productId));
-      alert("Product deleted successfully");
-    } catch (err) {
-      console.error("Delete product error:", err);
-    }
+  useEffect(() => {
+    listProducts();
+  }, []);
+
+  const onChange = (field: keyof typeof form, e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setForm({ ...form, [field]: e.target.value });
   };
 
   return (
@@ -157,14 +137,15 @@ export function ProductsPage() {
           <h2 className="text-xl font-semibold mb-4">
             {mode === "create" ? "Add Product" : "Edit Product"}
           </h2>
-          <form onSubmit={mode === "create" ? handleCreate : handleUpdate}>
+          <form
+            onSubmit={mode === "create" ? handleCreate : handleUpdate}
+          >
             <div className="mb-4">
               <label className="block text-sm font-medium mb-1">Name</label>
               <input
                 type="text"
                 value={form.name}
-                onChange={(e) =>
-                  setForm({ ...form, name: e.target.value })}
+                onChange={(e) => onChange("name", e)}
                 required
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
@@ -174,19 +155,17 @@ export function ProductsPage() {
               <label className="block text-sm font-medium mb-1">Description</label>
               <textarea
                 value={form.description}
-                onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })}
+                onChange={(e) => onChange("description", e)}
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
                 rows={3}
-              /></textarea>
+              ></textarea>
             </div>
 
             <div className="mb-4">
               <label className="block text-sm font-medium mb-1">Category</label>
               <select
                 value={form.categoryId}
-                onChange={(e) =>
-                  setForm({ ...form, categoryId: e.target.value })}
+                onChange={(e) => onChange("categoryId", e)}
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
                 <option value="">Select category</option>
@@ -202,8 +181,7 @@ export function ProductsPage() {
               <input
                 type="number"
                 value={form.price}
-                onChange={(e) =>
-                  setForm({ ...form, price: Number(e.target.value) })}
+                onChange={(e) => onChange("price", e)}
                 step="0.01"
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
@@ -214,10 +192,7 @@ export function ProductsPage() {
               <input
                 type="number"
                 value={form.discountedPrice}
-                onChange={(e) =>
-                  setForm({ ...form, discountedPrice: form.discountedPrice
-                    ? Number(e.target.value)
-                    : null})}
+                onChange={(e) => onChange("discountedPrice", e)}
                 step="0.01"
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
@@ -227,8 +202,7 @@ export function ProductsPage() {
               <label className="block text-sm font-medium mb-1">Unit</label>
               <select
                 value={form.unit}
-                onChange={(e) =>
-                  setForm({ ...form, unit: e.target.value })}
+                onChange={(e) => onChange("unit", e)}
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
                 <option value="kg">kg</option>
@@ -242,8 +216,7 @@ export function ProductsPage() {
               <input
                 type="number"
                 value={form.stockQuantity}
-                onChange={(e) =>
-                  setForm({ ...form, stockQuantity: Number(e.target.value) })}
+                onChange={(e) => onChange("stockQuantity", e)}
                 step="1"
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
@@ -254,8 +227,7 @@ export function ProductsPage() {
               <input
                 type="text"
                 value={form.imageUrl}
-                onChange={(e) =>
-                  setForm({ ...form, imageUrl: e.target.value})}
+                onChange={(e) => onChange("imageUrl", e)}
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
                 placeholder="Optional image URL"
               />

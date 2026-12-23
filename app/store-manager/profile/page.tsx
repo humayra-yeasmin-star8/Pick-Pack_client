@@ -88,8 +88,7 @@ export function ProfilePage() {
               <input
                 type="text"
                 value={profile.name}
-                onChange=(e) =>
-                  setProfile({ ...profile, name: e.target.value })
+                onChange={(e) => setProfile({ ...profile, name: e.target.value })}
                 required
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
@@ -99,9 +98,7 @@ export function ProfilePage() {
               <input
                 type="email"
                 value={profile.email}
-                onChange=(e) =>
-                  setProfile({ ...profile, email: e.target.value })
-                required
+                onChange={(e) => setProfile({ ...profile, email: e.target.value })} required
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
                 readOnly
               />
@@ -120,8 +117,7 @@ export function ProfilePage() {
             <input
               type="text"
               value={profile.image || ""}
-              onChange=(e) =>
-                setProfile({ ...profile, image: e.target.value || null })
+              onChange={(e) => setProfile({ ...profile, image: e.target.value || null })}
               className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
               placeholder="Optional image URL"
             />

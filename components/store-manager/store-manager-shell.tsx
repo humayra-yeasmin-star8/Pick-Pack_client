@@ -37,7 +37,8 @@ export function StoreManagerShell() {
   const { user } = useAuth();
   const pathname = usePathname();
 
-  const isActive = (href: string) => pathname === href || (href.startsWith("/store-manager/") && pathname.startsWith(href));
+  const isActive = (href: string) =>
+    pathname === href || (href.startsWith("/store-manager/") && pathname.startsWith(href));
 
   return (
     <aside className="fixed left-0 top-0 h-full w-64 bg-slate-50 border-r border-slate-200 p-4 flex-shrink-0">
@@ -46,11 +47,10 @@ export function StoreManagerShell() {
           <button
             key={item.label}
             onClick={() => {}}
-            className=`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-              isActive(item.href)
-                ? "bg-primary-600 text-white"
-                : "text-slate-600 hover:bg-slate-100 hover:text-slate-800"
-            }`,
+            className={cn(
+              "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+              isActive(item.href) ? "bg-primary-600 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-800"
+            )}
           >
             <item.icon className="h-4 w-4" />
             <span>{item.label}</span>
@@ -66,8 +66,7 @@ export function StoreManagerShell() {
       <div className="mt-8">
         <button
           onClick={() => {}}
-          className="w-full rounded-md px-3 py-2 text-xs font-medium text-slate-500 border border-slate-200 hover:border-slate-300"
-        >
+          className="w-full rounded-md px-3 py-2 text-xs font-medium text-slate-500 border border-slate-200 hover:border-slate-300">
           Log out
         </button>
       </div>

@@ -9,7 +9,7 @@ import { WhyPickPack } from "@/components/home/why-pick-pack";
 import { Reveal } from "@/components/motion/reveal";
 
 export const metadata: Metadata = {
-  title: "GreenBasket | Fresh groceries, picked & packed",
+  title: "PickAndPack | Fresh groceries, picked & packed",
   description:
     "Shop fresh groceries from trusted local stores across Bangladesh. Picked with care, packed for your day.",
 };

@@ -53,7 +53,7 @@ export function HeroSection({ banners }: HeroSectionProps) {
     <section
       className="relative overflow-hidden bg-brand-cream"
       aria-roledescription="carousel"
-      aria-label="GreenBasket highlights"
+      aria-label="PickAndPack highlights"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -66,7 +66,7 @@ export function HeroSection({ banners }: HeroSectionProps) {
       <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-12 lg:px-8 lg:py-20">
         <div className="max-w-xl">
           <p className="text-xs font-bold tracking-[0.18em] text-brand-orange uppercase">
-            GreenBasket grocery service
+            PickAndPack grocery service
           </p>
 
           <div key={banner.id} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
@@ -98,7 +98,7 @@ export function HeroSection({ banners }: HeroSectionProps) {
               href="#how-it-works"
               className="inline-flex items-center gap-2 text-sm font-semibold text-brand-ink underline-offset-4 transition-colors hover:text-brand-green hover:underline"
             >
-              How GreenBasket works
+              How PickAndPack works
             </Link>
           </div>
 
@@ -192,7 +192,7 @@ export function HeroSection({ banners }: HeroSectionProps) {
           </div>
 
           <div className="absolute -top-4 -right-2 rounded-2xl bg-brand-orange px-4 py-3 text-white shadow-lg shadow-brand-orange/25 sm:-right-4 sm:px-5">
-            <p className="text-[11px] font-bold tracking-[0.12em] uppercase text-white/85">GreenBasket</p>
+            <p className="text-[11px] font-bold tracking-[0.12em] uppercase text-white/85">PickAndPack</p>
             <p className="text-lg font-extrabold">Fresh every day</p>
           </div>
         </div>

@@ -37,7 +37,7 @@ export function HowItWorks() {
               Grocery shopping, made simple
             </h2>
             <p className="mt-4 text-base leading-7 text-muted-foreground">
-              Pick&Pack (GreenBasket) connects you with trusted neighborhood stores across Bangladesh.
+              Pick&Pack (PickAndPack) connects you with trusted neighborhood stores across Bangladesh.
               Order fresh groceries in a few taps and get them picked, packed, and delivered with care.
             </p>
           </div>

@@ -94,6 +94,97 @@ export const COLLECTIONS: readonly CollectionItem[] = [
   },
 ]
 
+export type FooterLinkItem = {
+  label: string
+  href: string
+}
+
+export type FooterSection = {
+  title: string
+  links: readonly FooterLinkItem[]
+}
+
+function collectionHref(slug: string): string {
+  return (
+    COLLECTIONS.find((collection) => collection.slug === slug)?.href ?? "/shop"
+  )
+}
+
+/**
+ * Footer navigation. Only routes that exist in `app/` are listed; content
+ * pages without an approved route (e.g. About Us) stay omitted until added.
+ */
+export const FOOTER_SECTIONS: readonly FooterSection[] = [
+  {
+    title: "Quick Links",
+    links: [
+      { label: "Shop", href: "/shop" },
+      { label: "Categories", href: "/collections" },
+      { label: "Best Sellers", href: collectionHref("best-sellers") },
+      { label: "New Arrivals", href: collectionHref("new-arrivals") },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "Contact Us", href: "/support" },
+      { label: "Become a Store Manager", href: "/register" },
+    ],
+  },
+  {
+    title: "Customer Support",
+    links: [
+      { label: "My Account", href: "/profile" },
+      { label: "Orders", href: "/dashboard" },
+      { label: "Delivery Information", href: "/support" },
+      { label: "FAQs", href: "/support" },
+    ],
+  },
+]
+
+export type SocialPlatform = "facebook" | "instagram" | "youtube" | "x"
+
+export type SocialLinkItem = {
+  platform: SocialPlatform
+  label: string
+  /** Platform URL from env config, falling back to the official platform home. */
+  href: string
+}
+
+/**
+ * Social links default to the official platform homes so the icons work
+ * immediately. Set the matching NEXT_PUBLIC_SOCIAL_*_URL value to point at
+ * the approved Pick&Pack profiles instead.
+ */
+export const SOCIAL_LINKS: readonly SocialLinkItem[] = [
+  {
+    platform: "facebook",
+    label: "Facebook",
+    href:
+      process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK_URL?.trim() ||
+      "https://www.facebook.com/",
+  },
+  {
+    platform: "instagram",
+    label: "Instagram",
+    href:
+      process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL?.trim() ||
+      "https://www.instagram.com/",
+  },
+  {
+    platform: "youtube",
+    label: "YouTube",
+    href:
+      process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE_URL?.trim() ||
+      "https://www.youtube.com/",
+  },
+  {
+    platform: "x",
+    label: "X (Twitter)",
+    href: process.env.NEXT_PUBLIC_SOCIAL_X_URL?.trim() || "https://x.com/",
+  },
+]
+
 /**
  * Top utility bar links. AI Assistant lives here instead of the primary
  * navigation so it stays one click away on every breakpoint.

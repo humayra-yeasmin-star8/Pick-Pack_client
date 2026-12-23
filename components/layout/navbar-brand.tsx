@@ -6,19 +6,41 @@ import { cn } from "@/lib/utils"
 type NavbarBrandProps = {
   className?: string
   onNavigate?: () => void
+  /** Use light wordmark colors on dark surfaces such as the footer. */
+  tone?: "default" | "inverted"
+  size?: "default" | "large"
+  showTagline?: boolean
 }
 
-export function NavbarBrand({ className, onNavigate }: NavbarBrandProps) {
+export function NavbarBrand({
+  className,
+  onNavigate,
+  tone = "default",
+  size = "default",
+  showTagline = true,
+}: NavbarBrandProps) {
+  const inverted = tone === "inverted"
+  const large = size === "large"
+
   return (
     <Link
       href="/"
       onClick={onNavigate}
       className={cn(
-        "group inline-flex shrink-0 items-center gap-2.5 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "group inline-flex shrink-0 items-center gap-2.5 rounded-2xl outline-none focus-visible:ring-3",
+        inverted
+          ? "focus-visible:ring-brand-yellow-neon/70"
+          : "focus-visible:ring-ring/50",
         className
       )}
     >
-      <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-brand-green/15 transition-transform duration-200 group-hover:scale-[1.04] sm:size-11">
+      <span
+        className={cn(
+          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm transition-transform duration-200 group-hover:scale-[1.04]",
+          large ? "size-12" : "size-10 sm:size-11",
+          inverted ? "ring-1 ring-white/20" : "ring-1 ring-brand-green/15"
+        )}
+      >
         <Image
           src="/logo.png"
           alt=""
@@ -29,13 +51,37 @@ export function NavbarBrand({ className, onNavigate }: NavbarBrandProps) {
         />
       </span>
       <span className="flex flex-col leading-none">
-        <span className="text-xl font-extrabold tracking-tight whitespace-nowrap text-brand-ink sm:text-[1.375rem]">
-          Pick<span className="text-brand-orange">&amp;</span>
-          <span className="text-brand-green">Pack</span>
+        <span
+          className={cn(
+            "font-extrabold tracking-tight whitespace-nowrap",
+            large ? "text-2xl" : "text-xl sm:text-[1.375rem]",
+            inverted ? "text-brand-cream" : "text-brand-ink"
+          )}
+        >
+          Pick
+          <span
+            className={inverted ? "text-brand-yellow" : "text-brand-orange"}
+          >
+            &amp;
+          </span>
+          <span
+            className={
+              inverted ? "text-brand-yellow-neon" : "text-brand-green"
+            }
+          >
+            Pack
+          </span>
         </span>
-        <span className="mt-1 hidden text-[10px] font-semibold tracking-[0.16em] whitespace-nowrap text-muted-foreground uppercase xl:block">
-          Fresh groceries, picked &amp; packed
-        </span>
+        {showTagline && (
+          <span
+            className={cn(
+              "mt-1 hidden text-[10px] font-semibold tracking-[0.16em] whitespace-nowrap uppercase xl:block",
+              inverted ? "text-brand-cream/70" : "text-muted-foreground"
+            )}
+          >
+            Fresh groceries, picked &amp; packed
+          </span>
+        )}
       </span>
     </Link>
   )

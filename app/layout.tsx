@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
+import { Footer } from "@/components/layout/footer"
 import { Navbar } from "@/components/layout/navbar"
 import { AppProviders } from "@/components/providers/app-providers"
 import { cn } from "@/lib/utils";
@@ -45,6 +46,7 @@ export default function RootLayout({
             <main id="main-content" className="flex flex-1 flex-col">
               {children}
             </main>
+            <Footer />
           </div>
         </AppProviders>
       </body>

@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation"
 import { LayoutDashboardIcon } from "lucide-react"
 
 import { CartDrawer } from "@/components/layout/cart-drawer"
+import { CollectionsMenu } from "@/components/layout/collections-menu"
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { NavbarBrand } from "@/components/layout/navbar-brand"
 import { UserMenu } from "@/components/layout/user-menu"
+import { UtilityBar } from "@/components/layout/utility-bar"
 import { useAuth } from "@/components/providers/auth-provider"
 import { buttonVariants } from "@/components/ui/button"
 import {
@@ -29,11 +31,12 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full">
+      <UtilityBar />
       <div
         aria-hidden="true"
         className="h-1 w-full bg-linear-to-r from-brand-green via-brand-yellow-neon to-brand-orange shadow-[0_0_16px_#e6ff0099]"
       />
-      <div className="border-b border-brand-border/80 bg-brand-yellow-neon">
+      <div className="border-b border-brand-border/80 bg-brand-cream/90 backdrop-blur">
         <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-6 lg:h-[4.5rem] lg:gap-4 lg:px-8">
           <div className="flex min-w-0 items-center justify-start">
             <MobileNav
@@ -49,7 +52,10 @@ export function Navbar() {
             >
               {NAV_ITEMS.map((item) => {
                 const active = isNavItemActive(pathname, item)
-                const Icon = item.icon
+
+                if (item.menu === "collections") {
+                  return <CollectionsMenu key={item.href} active={active} />
+                }
 
                 return (
                   <Link
@@ -63,15 +69,6 @@ export function Navbar() {
                         : "text-brand-ink/80 hover:bg-brand-yellow-neon/35 hover:text-brand-ink"
                     )}
                   >
-                    {item.href === "/ai-assistant" && (
-                      <Icon
-                        aria-hidden="true"
-                        className={cn(
-                          "size-4",
-                          active ? "" : "text-brand-orange"
-                        )}
-                      />
-                    )}
                     {item.label}
                   </Link>
                 )
@@ -96,10 +93,7 @@ export function Navbar() {
                       "border-brand-green/40 bg-brand-green-soft text-brand-green"
                   )}
                 >
-                  <LayoutDashboardIcon
-                    className="size-4"
-                    aria-hidden="true"
-                  />
+                  <LayoutDashboardIcon className="size-4" aria-hidden="true" />
                   Dashboard
                 </Link>
                 <div className="hidden lg:block">
@@ -110,10 +104,10 @@ export function Navbar() {
               <div className="hidden items-center gap-2 lg:flex">
                 <Link
                   href="/login"
-                className={cn(
-  buttonVariants({ variant: "outline", size: "lg" }),
-  "h-11 rounded-full border-2 border-brand-ink bg-transparent px-4 text-sm font-semibold text-brand-ink hover:bg-blue-200 hover:text-black"
-)}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    "h-11 rounded-full border-2 border-brand-ink bg-transparent px-4 text-sm font-semibold text-brand-ink hover:bg-blue-200 hover:text-black"
+                  )}
                 >
                   Login
                 </Link>

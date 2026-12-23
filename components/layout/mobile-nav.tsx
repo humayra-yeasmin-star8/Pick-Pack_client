@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/sheet"
 import type { AuthUser } from "@/lib/auth/types"
 import {
+  COLLECTIONS,
   NAV_ITEMS,
   getInitials,
   isNavItemActive,
@@ -130,11 +131,7 @@ export function MobileNav({
                     aria-hidden="true"
                     className={cn(
                       "size-5 shrink-0",
-                      active
-                        ? ""
-                        : item.href === "/ai-assistant"
-                          ? "text-brand-orange"
-                          : "text-muted-foreground"
+                      active ? "" : "text-muted-foreground"
                     )}
                   />
                   {item.label}
@@ -142,6 +139,24 @@ export function MobileNav({
               )
             })}
           </nav>
+
+          <div className="mt-4 space-y-1.5">
+            <p className="px-3 pb-0.5 text-[11px] font-bold tracking-[0.18em] text-muted-foreground uppercase">
+              Shop by collection
+            </p>
+            <div className="rounded-2xl border border-brand-border bg-card p-1.5 shadow-sm">
+              {COLLECTIONS.map((collection) => (
+                <SheetClose
+                  key={collection.slug}
+                  render={<Link href={collection.href} />}
+                  nativeButton={false}
+                  className="flex min-h-11 w-full items-center rounded-xl px-3 text-sm font-semibold text-brand-ink transition-colors duration-200 outline-none hover:bg-brand-green-soft focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {collection.label}
+                </SheetClose>
+              ))}
+            </div>
+          </div>
 
           <div aria-hidden="true" className="my-5 h-px bg-brand-border/80" />
 

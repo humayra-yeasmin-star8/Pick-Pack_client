@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -6,7 +6,7 @@ import * as React from "react";
 import { EyeIcon, EyeOffIcon, UserPlusIcon } from "lucide-react";
 
 import { useToast } from "@/components/ui/toast";
-import { authClient } from "@/lib/auth/client";
+import { authClient, getAuthCallbackURL } from "@/lib/auth/client";
 
 type RoleOption = "customer" | "store_manager";
 
@@ -129,8 +129,17 @@ export function RegisterForm() {
     router.refresh();
   }
 
-  function handleGoogleLogin() {
-    showToast("Google sign-in will be connected manually.", "info");
+  async function handleGoogleLogin() {
+    // Better Auth runs on a separate API origin, so relative callbackURLs
+    // resolve against BETTER_AUTH_URL instead of the frontend origin.
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: getAuthCallbackURL("/"),
+      errorCallbackURL: getAuthCallbackURL("/register"),
+    });
+    if (error) {
+      showToast(error.message || "Google sign-in is unavailable.", "error");
+    }
   }
 
   return (

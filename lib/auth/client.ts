@@ -1,4 +1,4 @@
-﻿import { createAuthClient } from "better-auth/react";
+import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
 // Public URL of the Express API (origin only, no trailing slash).
@@ -28,3 +28,31 @@ export const authClient = createAuthClient({
     credentials: "include",
   },
 });
+
+export function getSafeRedirectPath(
+  rawPath: string | null | undefined,
+  fallback = "/",
+): string {
+  if (!rawPath) return fallback;
+  if (
+    !rawPath.startsWith("/") ||
+    rawPath.startsWith("//") ||
+    rawPath.includes("\\")
+  ) {
+    return fallback;
+  }
+  return rawPath;
+}
+
+/**
+ * Resolves a frontend path to an absolute URL using the active browser origin.
+ * Needed for Better Auth OAuth flows when the API runs on a separate origin,
+ * because relative callbackURLs resolve against the backend baseURL.
+ */
+export function getAuthCallbackURL(path = "/"): string {
+  const safePath = getSafeRedirectPath(path, "/");
+  if (typeof window === "undefined") {
+    return safePath;
+  }
+  return new URL(safePath, window.location.origin).toString();
+}

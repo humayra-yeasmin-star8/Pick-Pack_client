@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -6,7 +6,11 @@ import * as React from "react";
 import { EyeIcon, EyeOffIcon, LogInIcon } from "lucide-react";
 
 import { useToast } from "@/components/ui/toast";
-import { authClient } from "@/lib/auth/client";
+import {
+  authClient,
+  getAuthCallbackURL,
+  getSafeRedirectPath,
+} from "@/lib/auth/client";
 import { toAuthUser } from "@/lib/auth/types";
 import { DASHBOARD_PATH_BY_ROLE } from "@/lib/navigation";
 
@@ -51,8 +55,9 @@ export function LoginForm() {
     const user = toAuthUser(session.data?.user);
     if (!user) return;
     const next = searchParams.get("next");
-    const destination =
-      next && next.startsWith("/") ? next : DASHBOARD_PATH_BY_ROLE[user.role] ?? "/";
+    const destination = next
+      ? getSafeRedirectPath(next, DASHBOARD_PATH_BY_ROLE[user.role] ?? "/")
+      : DASHBOARD_PATH_BY_ROLE[user.role] ?? "/";
     router.replace(destination);
   }, [session.data?.user, router, searchParams]);
 
@@ -88,8 +93,18 @@ export function LoginForm() {
     router.refresh();
   }
 
-  function handleGoogleLogin() {
-    showToast("Google sign-in will be connected manually.", "info");
+  async function handleGoogleLogin() {
+    // Better Auth runs on a separate API origin, so relative callbackURLs
+    // resolve against BETTER_AUTH_URL instead of the frontend origin.
+    const next = getSafeRedirectPath(searchParams.get("next"), "/login");
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: getAuthCallbackURL(next),
+      errorCallbackURL: getAuthCallbackURL("/login"),
+    });
+    if (error) {
+      showToast(error.message || "Google sign-in is unavailable.", "error");
+    }
   }
 
   return (

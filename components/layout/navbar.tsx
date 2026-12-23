@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -8,6 +8,7 @@ import { CartDrawer } from "@/components/layout/cart-drawer"
 import { CollectionsMenu } from "@/components/layout/collections-menu"
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { NavbarBrand } from "@/components/layout/navbar-brand"
+import { NavbarSearch } from "@/components/layout/navbar-search"
 import { UserMenu } from "@/components/layout/user-menu"
 import { UtilityBar } from "@/components/layout/utility-bar"
 import { useAuth } from "@/components/providers/auth-provider"
@@ -79,6 +80,7 @@ export function Navbar() {
           <NavbarBrand className="justify-self-center" />
 
           <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-2.5 lg:gap-3">
+            <NavbarSearch className="hidden w-full max-w-[240px] md:block xl:max-w-[300px]" />
             <CartDrawer />
 
             {user ? (
@@ -122,6 +124,12 @@ export function Navbar() {
                 </Link>
               </div>
             )}
+          </div>
+        </div>
+
+        <div className="border-t border-brand-border/60 px-4 py-2.5 md:hidden">
+          <div className="mx-auto max-w-7xl">
+            <NavbarSearch />
           </div>
         </div>
       </div>

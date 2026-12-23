@@ -39,18 +39,22 @@ export function ShopByCollection({ collections }: ShopByCollectionProps) {
             </p>
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {collections.slice(0, 9).map((collection) => (
+          <div
+            className="-mx-4 mt-10 flex gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] snap-x snap-mandatory scroll-smooth sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+            aria-label="Product collections"
+            tabIndex={0}
+          >
+            {collections.map((collection) => (
               <Link
                 key={collection.id}
                 href={collection.href}
-                className="group relative flex min-h-44 flex-col justify-end overflow-hidden rounded-2xl border border-brand-border/60 bg-brand-cream p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-52"
+                className="group relative flex min-h-48 w-[168px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl border border-brand-border/60 bg-brand-cream p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-56 sm:w-[200px] lg:w-[220px]"
               >
                 <Image
                   src={collection.imageUrl}
                   alt={collection.name}
                   fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                  sizes="(max-width: 640px) 168px, (max-width: 1024px) 200px, 220px"
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/80 via-brand-ink/25 to-brand-ink/5" />

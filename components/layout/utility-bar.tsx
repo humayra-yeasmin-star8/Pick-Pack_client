@@ -1,10 +1,12 @@
 "use client"
 
+import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { GlobeIcon } from "lucide-react"
 
 import { SaleTicker } from "@/components/layout/sale-ticker"
+import { fetchActiveDiscounts, type SaleMessage } from "@/lib/discounts"
 import { UTILITY_NAV_ITEMS, isNavItemActive } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
@@ -15,6 +17,27 @@ const BREAKPOINT_VISIBILITY = {
 
 export function UtilityBar() {
   const pathname = usePathname()
+  const [saleMessages, setSaleMessages] = React.useState<
+    readonly SaleMessage[]
+  >([])
+
+  React.useEffect(() => {
+    const controller = new AbortController()
+
+    fetchActiveDiscounts(controller.signal)
+      .then((messages) => {
+        setSaleMessages(messages)
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return
+        }
+
+        console.error("Failed to load active discounts", error)
+      })
+
+    return () => controller.abort()
+  }, [])
 
   return (
     <div className="border-b border-white/10 bg-brand-green-dark text-white">
@@ -59,7 +82,10 @@ export function UtilityBar() {
           })}
         </nav>
 
-        <SaleTicker className="min-w-0 flex-1 lg:w-full lg:justify-self-center" />
+        <SaleTicker
+          messages={saleMessages}
+          className="min-w-0 flex-1 lg:w-full lg:justify-self-center"
+        />
 
         <div className="hidden shrink-0 items-center gap-1.5 text-xs font-medium text-white/85 lg:flex lg:justify-self-end">
           <GlobeIcon aria-hidden="true" className="size-3.5 text-white/70" />

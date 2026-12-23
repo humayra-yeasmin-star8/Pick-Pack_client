@@ -4,25 +4,8 @@ import * as React from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { BadgePercentIcon } from "lucide-react"
 
+import type { SaleMessage } from "@/lib/discounts"
 import { cn } from "@/lib/utils"
-
-export type SaleMessage = {
-  id: string
-  product: string
-  offer: string
-}
-
-/**
- * Static placeholder sale messages until the product catalog/offers API is
- * available. Pass `messages` from real catalog data once it exists.
- */
-export const PLACEHOLDER_SALE_MESSAGES: readonly SaleMessage[] = [
-  { id: "mangoes", product: "Fresh mangoes", offer: "save ৳40 today" },
-  { id: "rice", product: "Miniket rice 5kg", offer: "10% off" },
-  { id: "eggs", product: "Farm eggs (12 pcs)", offer: "buy 1 get 1" },
-  { id: "milk", product: "Fresh milk 1L", offer: "save ৳15" },
-  { id: "oil", product: "Bottled mustard oil", offer: "15% off" },
-]
 
 type SaleTickerProps = {
   messages?: readonly SaleMessage[]
@@ -31,7 +14,7 @@ type SaleTickerProps = {
 }
 
 export function SaleTicker({
-  messages = PLACEHOLDER_SALE_MESSAGES,
+  messages = [],
   intervalMs = 4500,
   className,
 }: SaleTickerProps) {

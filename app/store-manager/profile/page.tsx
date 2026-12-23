@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useStoreManager } from "@/lib/store-manager/api";
+import { useStoreManager } from "@/lib/store-manager/useStoreManager";
 
 export function ProfilePage() {
   const {
@@ -82,53 +82,55 @@ export function ProfilePage() {
         )}
 
         {profile && (
-          <div className="grid grid-cols-2 gap-4 mb-6">
+          <div>
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <div>
+                <label className="block text-sm font-medium mb-1">Name</label>
+                <input
+                  type="text"
+                  value={profile.name}
+                  onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                  required
+                  className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Email</label>
+                <input
+                  type="email"
+                  value={profile.email}
+                  onChange={(e) => setProfile({ ...profile, email: e.target.value })} required
+                  className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  readOnly
+                />
+              </div>
+            </div>
+
             <div>
-              <label className="block text-sm font-medium mb-1">Name</label>
+              <label className="block text-sm font-medium mb-1">Store</label>
+              <div className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <span>{profile.storeName || "—"}</span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1">Image URL</label>
               <input
                 type="text"
-                value={profile.name}
-                onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-                required
+                value={profile.image || ""}
+                onChange={(e) => setProfile({ ...profile, image: e.target.value || null })}
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
+                placeholder="Optional image URL"
               />
             </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Email</label>
-              <input
-                type="email"
-                value={profile.email}
-                onChange={(e) => setProfile({ ...profile, email: e.target.value })} required
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
-                readOnly
-              />
-            </div>
-          </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-1">Store</label>
-            <div className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500">
-              <span>{profile.storeName || "—"}</span>
-            </div>
+            <button
+              type="submit"
+              className="w-full bg-primary-600 text-white py-2 px-4 rounded hover:bg-primary-700 mt-4"
+            >
+              Update Profile
+            </button>
           </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">Image URL</label>
-            <input
-              type="text"
-              value={profile.image || ""}
-              onChange={(e) => setProfile({ ...profile, image: e.target.value || null })}
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
-              placeholder="Optional image URL"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full bg-primary-600 text-white py-2 px-4 rounded hover:bg-primary-700 mt-4"
-          >
-            Update Profile
-          </button>
         )}
       </form>
     </section>

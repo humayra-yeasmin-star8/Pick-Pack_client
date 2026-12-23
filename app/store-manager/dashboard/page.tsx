@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useStoreManager } from "@/lib/store-manager/api";
+import { useStoreManager } from "@/lib/store-manager/useStoreManager";
 import {
   LayoutDashboardIcon,
   PackageIcon,
@@ -9,7 +9,7 @@ import {
   UserCogIcon,
 } from "lucide-react";
 
-export function DashboardPage() {
+export default function DashboardPage() {
   const {
     getDashboardSummary,
     listProducts,

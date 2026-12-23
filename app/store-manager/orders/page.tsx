@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useStoreManager } from "@/lib/store-manager/api";
+import { useStoreManager } from "@/lib/store-manager/useStoreManager";
 import {
   ShoppingCartIcon,
   ClipboardCheckIcon,

@@ -1,0 +1,253 @@
+import type { ApiResult, PaginationMeta } from "./types";
+
+const DEFAULT_API_URL = "http://localhost:5000";
+
+export function getApiBaseUrl(): string {
+  return (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "");
+}
+
+export class StoreManagerApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.name = "StoreManagerApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+type QueryValue = string | number | boolean | null | undefined;
+
+export function buildQuery(
+  params: Record<string, QueryValue> = {},
+): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") continue;
+    search.set(key, String(value));
+  }
+  const query = search.toString();
+  return query ? `?${query}` : "";
+}
+
+export interface ListParams extends Record<string, QueryValue> {
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ApiResult<T> {
+  data: T;
+  pagination?: PaginationMeta;
+}
+
+async function storeManagerFetch<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<ApiResult<T>> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    credentials: "include",
+    cache: "no-store",
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+
+  const text = await response.text();
+  let body: unknown = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = null;
+    }
+  }
+
+  if (!response.ok) {
+    const error = (body as { error?: { code?: string; message?: string } } | null)
+      ?.error;
+    throw new StoreManagerApiError(
+      response.status,
+      error?.code ?? "REQUEST_FAILED",
+      error?.message ?? `Request failed with status ${response.status}.`,
+    );
+  }
+
+  const envelope = body as ApiEnvelope<T> | null;
+  if (!envelope || envelope.success !== true) {
+    throw new StoreManagerApiError(
+      response.status,
+      "INVALID_RESPONSE",
+      "The server returned an unexpected response.",
+    );
+  }
+
+  return { data: envelope.data, pagination: envelope.meta?.pagination };
+}
+
+function jsonBody(value: unknown): RequestInit {
+  return { body: JSON.stringify(value) };
+}
+
+export interface StoreManagerSummary {
+  store: {
+    id: string;
+    name: string;
+    status: string;
+  } | null;
+  totals: {
+    totalProducts: number;
+    availableProducts: number;
+    lowStockProducts: number;
+    outOfStockProducts: number;
+    totalOrders: number;
+    pendingOrders: number;
+    completedOrders: number;
+    totalSales: number;
+  };
+}
+
+export interface StoreManagerProduct {
+  id: string;
+  name: string;
+  description: string;
+  storeId: string;
+  storeName: string;
+  categoryId: string;
+  categoryName: string | null;
+  price: number;
+  discountedPrice: number | null;
+  stockQuantity: number;
+  unit: string;
+  imageUrl: string | null;
+  isActive: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface StoreManagerOrder {
+  id: string;
+  orderNumber: string;
+  customerId: string;
+  customerName: string | null;
+  storeId: string;
+  status: string;
+  deliveryStatus: string | null;
+  paymentStatus: string;
+  paymentMethod: string;
+  finalTotal: number;
+  currency: string;
+  itemCount: number;
+  placedAt: string | null;
+  createdAt: string | null;
+}
+
+export interface StoreManagerProfile {
+  id: string;
+  name: string;
+  email: string;
+  storeId: string;
+  storeName: string;
+  image?: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export const storeManagerApi = {
+  getDashboardSummary(): Promise<ApiResult<StoreManagerSummary>> {
+    return storeManagerFetch<StoreManagerSummary>("/api/v1/store-manager/dashboard/summary");
+  },
+
+  listProducts(params: ListParams = {}): Promise<ApiResult<StoreManagerProduct[]>> {
+    return storeManagerFetch<StoreManagerProduct[]>(
+      `/api/v1/store-manager/products${buildQuery(params)}`,
+    );
+  },
+
+  createProduct(input: {
+    name: string;
+    description: string;
+    categoryId: string;
+    price: number;
+    discountedPrice?: number | null;
+    unit: string;
+    stockQuantity: number;
+    imageUrl?: string | null;
+  }): Promise<ApiResult<StoreManagerProduct>> {
+    return storeManagerFetch<StoreManagerProduct>(
+      `/api/v1/store-manager/products`,
+      { method: "POST", ...jsonBody(input) },
+    );
+  },
+
+  updateProduct(
+    productId: string,
+    input: {
+      name?: string;
+      description?: string;
+      categoryId?: string;
+      price?: number;
+      discountedPrice?: number | null;
+      unit?: string;
+      stockQuantity?: number;
+      imageUrl?: string | null;
+      isActive?: boolean;
+    },
+  ): Promise<ApiResult<StoreManagerProduct>> {
+    return storeManagerFetch<StoreManagerProduct>(
+      `/api/v1/store-manager/products/${encodeURIComponent(productId)}`,
+      { method: "PATCH", ...jsonBody(input) },
+    );
+  },
+
+  deleteProduct(productId: string): Promise<ApiResult<StoreManagerProduct>> {
+    return storeManagerFetch<StoreManagerProduct>(
+      `/api/v1/store-manager/products/${encodeURIComponent(productId)}`,
+      { method: "DELETE" },
+    );
+  },
+
+  listOrders(params: ListParams = {}): Promise<ApiResult<StoreManagerOrder[]>> {
+    return storeManagerFetch<StoreManagerOrder[]>(
+      `/api/v1/store-manager/orders${buildQuery(params)}`,
+    );
+  },
+
+  updateOrderStatus(
+    orderId: string,
+    status: string,
+  ): Promise<ApiResult<StoreManagerOrder>> {
+    return storeManagerFetch<StoreManagerOrder>(
+      `/api/v1/store-manager/orders/${encodeURIComponent(orderId)}/status`,
+      { method: "PATCH", ...jsonBody({ status }) },
+    );
+  },
+
+  getProfile(): Promise<ApiResult<StoreManagerProfile>> {
+    return storeManagerFetch<StoreManagerProfile>("/api/v1/store-manager/profile");
+  },
+
+  updateProfile(input: {
+    name?: string;
+    email?: string;
+    image?: string | null;
+  }): Promise<ApiResult<StoreManagerProfile>> {
+    return storeManagerFetch<StoreManagerProfile>("/api/v1/store-manager/profile", {
+      method: "PATCH",
+      ...jsonBody(input),
+    });
+  },
+};
+
+interface ApiEnvelope<T> {
+  success: true;
+  data: T;
+  meta?: {
+    pagination?: PaginationMeta;
+    requestId?: string;
+    timestamp?: string;
+  };
+}

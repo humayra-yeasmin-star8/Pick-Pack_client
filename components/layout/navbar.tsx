@@ -38,7 +38,7 @@ export function Navbar() {
         className="h-1 w-full bg-linear-to-r from-brand-green via-brand-yellow-neon to-brand-orange shadow-[0_0_16px_#e6ff0099]"
       />
       <div className="border-b border-brand-border/80 bg-brand-cream/90 backdrop-blur">
-        <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-6 lg:h-[4.5rem] lg:gap-4 lg:px-8">
+        <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 lg:h-[4.5rem] lg:gap-8 lg:px-8">
           <div className="flex min-w-0 items-center justify-start">
             <MobileNav
               pathname={pathname}

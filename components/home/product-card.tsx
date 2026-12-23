@@ -1,6 +1,9 @@
-﻿import Image from "next/image";
+﻿"use client";
+
+import Image from "next/image";
 import Link from "next/link";
 import { ShoppingBasketIcon, StarIcon } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { formatBdt } from "@/lib/cart/cart";
 import type { HomepageProduct } from "@/lib/homepage/types";
@@ -11,11 +14,16 @@ type ProductCardProps = {
 };
 
 export function ProductCard({ product }: ProductCardProps) {
+  const reduceMotion = useReducedMotion();
   const hasDiscount =
     typeof product.originalPrice === "number" && product.originalPrice > product.price;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-brand-border/70 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+    <motion.article
+      whileHover={reduceMotion ? undefined : { y: -6 }}
+      transition={{ type: "spring", stiffness: 320, damping: 26 }}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-brand-border/70 bg-white shadow-sm transition-shadow duration-300 hover:shadow-xl"
+    >
       <Link
         href={`/shop?product=${encodeURIComponent(product.id)}`}
         className="relative block aspect-[4/4.2] overflow-hidden bg-brand-cream/60"
@@ -26,7 +34,7 @@ export function ProductCard({ product }: ProductCardProps) {
           alt={product.name}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
         <div className="absolute top-3 left-3 flex flex-wrap gap-2">
           {product.discountPercent ? (
@@ -98,7 +106,7 @@ export function ProductCard({ product }: ProductCardProps) {
             size="sm"
             variant="secondary"
             className={cn(
-              "h-9 rounded-full px-3.5 text-xs font-bold transition-colors",
+              "h-9 rounded-full px-3.5 text-xs font-bold transition-[transform,background-color,color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm active:translate-y-0",
               "hover:bg-brand-green hover:text-white"
             )}
             aria-label={`Add ${product.name} to cart`}
@@ -109,6 +117,6 @@ export function ProductCard({ product }: ProductCardProps) {
           </Button>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

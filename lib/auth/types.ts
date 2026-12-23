@@ -1,8 +1,30 @@
-export type UserRole = "customer" | "store_manager" | "admin"
+﻿export type UserRole = "customer" | "store_manager" | "admin";
 
 export interface AuthUser {
-  id: string
-  name: string
-  email: string
-  role: UserRole
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  image?: string | null;
+}
+
+export function toAuthUser(value: unknown): AuthUser | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const id = typeof record.id === "string" ? record.id : "";
+  const name = typeof record.name === "string" ? record.name : "";
+  const email = typeof record.email === "string" ? record.email : "";
+  const roleValue = record.role;
+  const role: UserRole =
+    roleValue === "admin" || roleValue === "store_manager" || roleValue === "customer"
+      ? roleValue
+      : "customer";
+  if (!id || !email) return null;
+  return {
+    id,
+    name: name || email,
+    email,
+    role,
+    image: typeof record.image === "string" ? record.image : null,
+  };
 }

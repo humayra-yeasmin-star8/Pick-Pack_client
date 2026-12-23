@@ -6,6 +6,7 @@ import { ShopByCollection } from "@/components/home/shop-by-collection";
 import { ProductSection } from "@/components/home/product-section";
 import { ShopByStore } from "@/components/home/shop-by-store";
 import { WhyPickPack } from "@/components/home/why-pick-pack";
+import { Reveal } from "@/components/motion/reveal";
 
 export const metadata: Metadata = {
   title: "GreenBasket | Fresh groceries, picked & packed",
@@ -20,53 +21,69 @@ export default async function HomePage() {
     <div className="flex flex-col">
       <HeroSection banners={data.heroBanners} />
 
-      <HowItWorks />
+      <Reveal>
+        <HowItWorks />
+      </Reveal>
 
-      <ShopByCollection collections={data.collections} />
+      <Reveal>
+        <ShopByCollection collections={data.collections} />
+      </Reveal>
 
-      <ProductSection
-        id="popular-products"
-        eyebrow="Customer favorites"
-        title="Popular Products"
-        description="Best-selling picks loved by shoppers across our stores."
-        products={data.popularProducts}
-        viewAllHref="/shop?collection=best-sellers"
-        variant="default"
-      />
+      <Reveal>
+        <ProductSection
+          id="popular-products"
+          eyebrow="Customer favorites"
+          title="Popular Products"
+          description="Best-selling picks loved by shoppers across our stores."
+          products={data.popularProducts}
+          viewAllHref="/shop?collection=best-sellers"
+          variant="default"
+        />
+      </Reveal>
 
-      <ProductSection
-        id="fresh-picks"
-        eyebrow="From the market"
-        title="Fresh Picks"
-        description="Crisp fruits and vegetables, selected for quality and freshness."
-        products={data.freshPicks}
-        viewAllHref="/shop?category=fruits-vegetables"
-        variant="fresh"
-      />
+      <Reveal>
+        <ProductSection
+          id="fresh-picks"
+          eyebrow="From the market"
+          title="Fresh Picks"
+          description="Crisp fruits and vegetables, selected for quality and freshness."
+          products={data.freshPicks}
+          viewAllHref="/shop?category=fruits-vegetables"
+          variant="fresh"
+        />
+      </Reveal>
 
-      <ProductSection
-        id="best-deals"
-        eyebrow="Save more"
-        title="Best Deals"
-        description="Great prices on everyday essentials. Stock up and save in BDT."
-        products={data.bestDeals}
-        viewAllHref="/shop?collection=special-offers"
-        variant="deals"
-      />
+      <Reveal>
+        <ProductSection
+          id="best-deals"
+          eyebrow="Save more"
+          title="Best Deals"
+          description="Great prices on everyday essentials. Stock up and save in BDT."
+          products={data.bestDeals}
+          viewAllHref="/shop?collection=special-offers"
+          variant="deals"
+        />
+      </Reveal>
 
-      <ShopByStore stores={data.stores} />
+      <Reveal>
+        <ShopByStore stores={data.stores} />
+      </Reveal>
 
-      <ProductSection
-        id="new-arrivals"
-        eyebrow="Just in"
-        title="New Arrivals"
-        description="Freshly listed products, ready to be picked and packed for you."
-        products={data.newArrivals}
-        viewAllHref="/shop?collection=new-arrivals"
-        variant="default"
-      />
+      <Reveal>
+        <ProductSection
+          id="new-arrivals"
+          eyebrow="Just in"
+          title="New Arrivals"
+          description="Freshly listed products, ready to be picked and packed for you."
+          products={data.newArrivals}
+          viewAllHref="/shop?collection=new-arrivals"
+          variant="default"
+        />
+      </Reveal>
 
-      <WhyPickPack items={data.whyPickPack} />
+      <Reveal>
+        <WhyPickPack items={data.whyPickPack} />
+      </Reveal>
     </div>
   );
 }

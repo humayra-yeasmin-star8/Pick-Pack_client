@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -6,7 +6,8 @@ import * as React from "react";
 import { EyeIcon, EyeOffIcon, UserPlusIcon } from "lucide-react";
 
 import { useToast } from "@/components/ui/toast";
-import { authClient, getAuthCallbackURL } from "@/lib/auth/client";
+import { authClient, getAuthCallbackURL, userEmailExists } from "@/lib/auth/client";
+import { DASHBOARD_PATH_BY_ROLE } from "@/lib/navigation";
 
 type RoleOption = "customer" | "store_manager";
 
@@ -92,6 +93,18 @@ export function RegisterForm() {
     if (Object.keys(nextErrors).length > 0) return;
 
     setIsSubmitting(true);
+    // Existing email → prompt to log in instead of a duplicate sign-up.
+    try {
+      const exists = await userEmailExists(email.trim());
+      if (exists) {
+        setIsSubmitting(false);
+        showToast("You already have an account.", "info");
+        router.push("/login");
+        return;
+      }
+    } catch {
+      // Email check unavailable; fall through to sign-up.
+    }
     const { error } = await authClient.signUp.email({
       name: name.trim(),
       email: email.trim(),
@@ -104,6 +117,12 @@ export function RegisterForm() {
 
     if (error) {
       setIsSubmitting(false);
+      if (error.message?.includes("already exists")) {
+        // Email was created between the pre-check and sign-up.
+        showToast("You already have an account.", "info");
+        router.push("/login");
+        return;
+      }
       showToast(error.message || "Registration failed. Please try again.", "error");
       return;
     }
@@ -125,7 +144,7 @@ export function RegisterForm() {
     }
 
     showToast("Account created successfully.", "success");
-    router.push("/");
+    router.push(DASHBOARD_PATH_BY_ROLE[role]);
     router.refresh();
   }
 

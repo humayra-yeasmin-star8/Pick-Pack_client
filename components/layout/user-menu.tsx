@@ -4,8 +4,11 @@ import Link from "next/link"
 import {
   ChevronDownIcon,
   LogOutIcon,
+  ShieldIcon,
   ShoppingCartIcon,
+  StoreIcon,
   UserRoundIcon,
+  type LucideIcon,
 } from "lucide-react"
 
 import { RoleBadge } from "@/components/layout/role-badge"
@@ -19,17 +22,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import type { AuthUser } from "@/lib/auth/types"
-import { getInitials } from "@/lib/navigation"
+import type { AuthUser, UserRole } from "@/lib/auth/types"
+import { ROLE_LABEL_BY_ROLE, getInitials } from "@/lib/navigation"
 
 type UserMenuProps = {
   user: AuthUser
+}
+
+const ROLE_ICON_BY_ROLE: Record<UserRole, LucideIcon> = {
+  customer: UserRoundIcon,
+  store_manager: StoreIcon,
+  admin: ShieldIcon,
 }
 
 export function UserMenu({ user }: UserMenuProps) {
   const { logout } = useAuth()
   const { itemCount } = useCart()
   const initials = getInitials(user.name, user.email)
+  const RoleIcon = ROLE_ICON_BY_ROLE[user.role]
   const count = Number.isFinite(itemCount)
     ? Math.max(0, Math.trunc(itemCount))
     : 0
@@ -59,6 +69,12 @@ export function UserMenu({ user }: UserMenuProps) {
         className="w-64 rounded-2xl border border-brand-border bg-popover p-2 shadow-xl ring-brand-border/70"
       >
         <DropdownMenuGroup>
+          <div className="flex items-center gap-2 px-2 py-2">
+            <RoleIcon aria-hidden="true" className="size-4" />
+            <span className="text-sm font-semibold text-brand-ink">
+              {ROLE_LABEL_BY_ROLE[user.role]}
+            </span>
+          </div>
           <div className="flex items-center gap-3 px-2 py-2">
             <span
               aria-hidden="true"

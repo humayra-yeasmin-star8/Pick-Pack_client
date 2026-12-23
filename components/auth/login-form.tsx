@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,6 +10,7 @@ import {
   authClient,
   getAuthCallbackURL,
   getSafeRedirectPath,
+  userEmailExists,
 } from "@/lib/auth/client";
 import { toAuthUser } from "@/lib/auth/types";
 import { DASHBOARD_PATH_BY_ROLE } from "@/lib/navigation";
@@ -68,6 +69,18 @@ export function LoginForm() {
     if (Object.keys(nextErrors).length > 0) return;
 
     setIsSubmitting(true);
+    // Unknown email → prompt to register instead of a failed sign-in.
+    try {
+      const exists = await userEmailExists(email.trim());
+      if (!exists) {
+        setIsSubmitting(false);
+        showToast("Don't have an account, please register.", "info");
+        router.push("/register");
+        return;
+      }
+    } catch {
+      // Email check unavailable; fall through to the sign-in attempt.
+    }
     const { data, error } = await authClient.signIn.email({
       email: email.trim(),
       password,

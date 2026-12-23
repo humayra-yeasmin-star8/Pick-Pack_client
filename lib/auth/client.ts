@@ -1,4 +1,4 @@
-import { createAuthClient } from "better-auth/react";
+﻿import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
 // Public URL of the Express API (origin only, no trailing slash).
@@ -28,6 +28,23 @@ export const authClient = createAuthClient({
     credentials: "include",
   },
 });
+
+/**
+ * Checks whether a user with the given email exists.
+ * Backs the login/register pre-checks; the API exposes
+ * GET /api/v1/auth/user-exists?email=<email>.
+ */
+export async function userEmailExists(email: string): Promise<boolean> {
+  const response = await fetch(
+    `${apiBaseUrl}/api/v1/auth/user-exists?email=${encodeURIComponent(email)}`,
+    { credentials: "include" },
+  );
+  if (!response.ok) {
+    throw new Error("Email check failed.");
+  }
+  const data = (await response.json()) as { exists?: boolean };
+  return Boolean(data.exists);
+}
 
 export function getSafeRedirectPath(
   rawPath: string | null | undefined,

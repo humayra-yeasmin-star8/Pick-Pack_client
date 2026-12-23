@@ -14,7 +14,7 @@ export function toAuthUser(value: unknown): AuthUser | null {
   const id = typeof record.id === "string" ? record.id : "";
   const name = typeof record.name === "string" ? record.name : "";
   const email = typeof record.email === "string" ? record.email : "";
-  const roleValue = record.role;
+  const roleValue = typeof record.role === "string" ? record.role.trim() : String(record.role);
   const role: UserRole =
     roleValue === "admin" || roleValue === "store_manager" || roleValue === "customer"
       ? roleValue

@@ -1,4 +1,3 @@
-import "./globals.css";
 import { StoreManagerShell } from "@/components/store-manager/store-manager-shell";
 
 export const metadata = {
@@ -12,13 +11,9 @@ export default function StoreManagerLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="bg-slate-50 min-h-screen">
-        <StoreManagerShell />
-        <main className="ml-64 p-6 min-h-screen">
-          {children}
-        </main>
-      </body>
-    </html>
+    <div className="min-h-screen bg-slate-50">
+      <StoreManagerShell />
+      <main className="ml-64 min-h-screen p-6">{children}</main>
+    </div>
   );
 }

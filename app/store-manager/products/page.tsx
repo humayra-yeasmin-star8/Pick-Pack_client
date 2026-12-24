@@ -1,17 +1,41 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { useStoreManager } from "@/lib/store-manager/useStoreManager";
+import type { StoreManagerProduct } from "@/lib/store-manager/api";
 import {
   PackageIcon,
   Trash2Icon,
   Edit3Icon,
-  SaveIcon,
-  ImageIcon,
 } from "lucide-react";
-import { useNavigate } from "next/navigation";
 
-export function ProductsPage() {
+type ProductForm = {
+  name: string;
+  description: string;
+  categoryId: string;
+  price: number;
+  discountedPrice: number | null;
+  unit: string;
+  stockQuantity: number;
+  imageUrl: string | null;
+  isActive: boolean;
+};
+
+const initialForm: ProductForm = {
+  name: "",
+  description: "",
+  categoryId: "",
+  price: 0,
+  discountedPrice: null,
+  unit: "kg",
+  stockQuantity: 0,
+  imageUrl: null,
+  isActive: true,
+};
+
+export default function ProductsPage() {
   const {
     listProducts,
     createProduct,
@@ -19,191 +43,281 @@ export function ProductsPage() {
     deleteProduct,
   } = useStoreManager();
 
-  const [products, setProducts] = useState<{
-    id: string;
-    name: string;
-    price: number;
-    stockQuantity: number;
-    imageUrl: string | null;
-    categoryName: string | null;
-  }[]>([]);
-
-  const [form, setForm] = useState({
-    name: "",
-    description: "",
-    categoryId: "",
-    price: 0,
-    discountedPrice: null,
-    unit: "kg",
-    stockQuantity: 0,
-    imageUrl: null,
-    isActive: true,
-  });
+  const [products, setProducts] = useState<StoreManagerProduct[]>([]);
+  const [form, setForm] = useState<ProductForm>(initialForm);
 
   const [mode, setMode] = useState<"list" | "create" | "edit">("list");
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
-  const navigate = useNavigate();
 
-  const handleEdit = (id: string) => {
-    setEditingProduct(id);
-    setMode("edit");
-  };
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
-  const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to delete this product?")) {
-      deleteProduct(id);
-      setProducts(products.filter((p) => p.id !== id));
-    }
-  };
-
-  const handleCreate = async (data: {
-    name: string;
-    description: string;
-    categoryId: string;
-    price: number;
-    discountedPrice: number | null;
-    unit: string;
-    stockQuantity: number;
-    imageUrl: string | null;
-    isActive: boolean;
-  }) => {
+  // Load products
+  const loadProducts = async () => {
     try {
-      await createProduct({
-        name: data.name,
-        description: data.description,
-        categoryId: data.categoryId,
-        price: data.price,
-        discountedPrice: data.discountedPrice,
-        unit: data.unit,
-        stockQuantity: data.stockQuantity,
-        imageUrl: data.imageUrl,
-        isActive: data.isActive,
-      });
-      setMode("list");
-      listProducts();
-    } catch (err) {
-      console.error("Create product error:", err);
-    }
-  };
+      setLoading(true);
+      setError("");
 
-  const handleUpdate = async (id: string, data: {
-    name: string;
-    description: string;
-    categoryId: string;
-    price: number;
-    discountedPrice: number | null;
-    unit: string;
-    stockQuantity: number;
-    imageUrl: string | null;
-    isActive: boolean;
-  }) => {
-    try {
-      await updateProduct(id, {
-        name: data.name,
-        description: data.description,
-        categoryId: data.categoryId,
-        price: data.price,
-        discountedPrice: data.discountedPrice,
-        unit: data.unit,
-        stockQuantity: data.stockQuantity,
-        imageUrl: data.imageUrl,
-        isActive: data.isActive,
+      const result = await listProducts({
+        page: 1,
+        pageSize: 10,
       });
-      setMode("list");
-      setEditingProduct(null);
-      listProducts();
+
+      setProducts(result.data);
     } catch (err) {
-      console.error("Update product error:", err);
+      console.error("Load products error:", err);
+      setError(
+        err instanceof Error ? err.message : "Failed to load products."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    listProducts();
+    void loadProducts();
   }, []);
 
-  const onChange = (field: keyof typeof form, e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setForm({ ...form, [field]: e.target.value });
+  // Handle form inputs
+  const onChange = (
+    field: keyof ProductForm,
+    e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
+    const value = e.target.value;
+
+    setForm((previous) => ({
+      ...previous,
+      [field]:
+        field === "price" || field === "stockQuantity"
+          ? Number(value)
+          : field === "discountedPrice"
+            ? value === ""
+              ? null
+              : Number(value)
+            : field === "imageUrl"
+              ? value || null
+              : value,
+    }));
+  };
+
+  // Open create form
+  const handleCreateClick = () => {
+    setForm(initialForm);
+    setEditingProduct(null);
+    setError("");
+    setMode("create");
+  };
+
+  // Open edit form
+  const handleEdit = (product: StoreManagerProduct) => {
+    setForm({
+      name: product.name,
+      description: product.description,
+      categoryId: product.categoryId,
+      price: product.price,
+      discountedPrice: product.discountedPrice,
+      unit: product.unit,
+      stockQuantity: product.stockQuantity,
+      imageUrl: product.imageUrl,
+      isActive: product.isActive,
+    });
+
+    setEditingProduct(product.id);
+    setError("");
+    setMode("edit");
+  };
+
+  // Cancel form
+  const handleCancel = () => {
+    setMode("list");
+    setEditingProduct(null);
+    setForm(initialForm);
+    setError("");
+  };
+
+  // Create or update product
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    try {
+      setSaving(true);
+      setError("");
+
+      const productData = {
+        name: form.name.trim(),
+        description: form.description.trim(),
+        categoryId: form.categoryId,
+        price: form.price,
+        discountedPrice: form.discountedPrice,
+        unit: form.unit,
+        stockQuantity: form.stockQuantity,
+        imageUrl: form.imageUrl,
+      };
+
+      if (mode === "create") {
+        await createProduct(productData);
+      } else if (mode === "edit" && editingProduct) {
+        await updateProduct(editingProduct, {
+          ...productData,
+          isActive: form.isActive,
+        });
+      }
+
+      handleCancel();
+      await loadProducts();
+    } catch (err) {
+      console.error("Save product error:", err);
+      setError(
+        err instanceof Error ? err.message : "Failed to save product."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Delete product
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this product?")) {
+      return;
+    }
+
+    try {
+      setDeletingId(id);
+      setError("");
+
+      await deleteProduct(id);
+
+      setProducts((previous) =>
+        previous.filter((product) => product.id !== id)
+      );
+    } catch (err) {
+      console.error("Delete product error:", err);
+      setError(
+        err instanceof Error ? err.message : "Failed to delete product."
+      );
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
-    <section className="prose max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">
-        Products <PackageIcon className="inline ml-2 h-4 w-4" />
-      </h1>
+    <section className="mx-auto max-w-4xl">
+      {/* Header */}
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">
+          Products <PackageIcon className="ml-2 inline h-5 w-5" />
+        </h1>
 
-      {/* Product form */}
+        {mode === "list" && (
+          <button
+            type="button"
+            onClick={handleCreateClick}
+            className="rounded bg-primary-600 px-4 py-2 text-white hover:bg-primary-700"
+          >
+            Add Product
+          </button>
+        )}
+      </div>
+
+      {/* Error */}
+      {error && (
+        <p className="mb-4 rounded bg-red-50 p-3 text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
+      {/* Product Form */}
       {mode !== "list" && (
-        <div className="bg-white p-6 rounded mb-8 shadow">
-          <h2 className="text-xl font-semibold mb-4">
+        <div className="mb-8 rounded bg-white p-6 shadow">
+          <h2 className="mb-4 text-xl font-semibold">
             {mode === "create" ? "Add Product" : "Edit Product"}
           </h2>
-          <form
-            onSubmit={mode === "create" ? handleCreate : handleUpdate}
-          >
+
+          <form onSubmit={handleSubmit}>
+            {/* Name */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Name</label>
+              <label className="mb-1 block text-sm font-medium">
+                Name
+              </label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => onChange("name", e)}
                 required
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full rounded border px-3 py-2 text-slate-900"
               />
             </div>
 
+            {/* Description */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Description</label>
+              <label className="mb-1 block text-sm font-medium">
+                Description
+              </label>
               <textarea
                 value={form.description}
                 onChange={(e) => onChange("description", e)}
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
                 rows={3}
-              ></textarea>
+                className="w-full rounded border px-3 py-2 text-slate-900"
+              />
             </div>
 
+            {/* Category */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Category</label>
-              <select
+              <label className="mb-1 block text-sm font-medium">
+                Category ID
+              </label>
+              <input
+                type="text"
                 value={form.categoryId}
                 onChange={(e) => onChange("categoryId", e)}
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
-              >
-                <option value="">Select category</option>
-                <option value="fruits">Fruits</option>
-                <option value="vegetables">Vegetables</option>
-                <option value="dairy">Dairy</option>
-                <option value="bakery">Bakery</option>
-              </select>
+                required
+                placeholder="Enter category ID"
+                className="w-full rounded border px-3 py-2 text-slate-900"
+              />
             </div>
 
+            {/* Price */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Price</label>
+              <label className="mb-1 block text-sm font-medium">
+                Price
+              </label>
               <input
                 type="number"
+                min="0"
+                step="0.01"
                 value={form.price}
                 onChange={(e) => onChange("price", e)}
-                step="0.01"
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
+                required
+                className="w-full rounded border px-3 py-2 text-slate-900"
               />
             </div>
 
+            {/* Discounted Price */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Discounted Price</label>
+              <label className="mb-1 block text-sm font-medium">
+                Discounted Price
+              </label>
               <input
                 type="number"
-                value={form.discountedPrice}
-                onChange={(e) => onChange("discountedPrice", e)}
+                min="0"
                 step="0.01"
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
+                value={form.discountedPrice ?? ""}
+                onChange={(e) => onChange("discountedPrice", e)}
+                className="w-full rounded border px-3 py-2 text-slate-900"
               />
             </div>
 
+            {/* Unit */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Unit</label>
+              <label className="mb-1 block text-sm font-medium">
+                Unit
+              </label>
               <select
                 value={form.unit}
                 onChange={(e) => onChange("unit", e)}
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full rounded border px-3 py-2 text-slate-900"
               >
                 <option value="kg">kg</option>
                 <option value="pcs">pcs</option>
@@ -211,39 +325,73 @@ export function ProductsPage() {
               </select>
             </div>
 
+            {/* Stock */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1">Stock Quantity</label>
+              <label className="mb-1 block text-sm font-medium">
+                Stock Quantity
+              </label>
               <input
                 type="number"
+                min="0"
+                step="1"
                 value={form.stockQuantity}
                 onChange={(e) => onChange("stockQuantity", e)}
-                step="1"
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
+                required
+                className="w-full rounded border px-3 py-2 text-slate-900"
               />
             </div>
 
-            <div className="mb-6">
-              <label className="block text-sm font-medium mb-1">Image URL</label>
+            {/* Image URL */}
+            <div className="mb-4">
+              <label className="mb-1 block text-sm font-medium">
+                Image URL
+              </label>
               <input
-                type="text"
-                value={form.imageUrl}
+                type="url"
+                value={form.imageUrl ?? ""}
                 onChange={(e) => onChange("imageUrl", e)}
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
                 placeholder="Optional image URL"
+                className="w-full rounded border px-3 py-2 text-slate-900"
               />
             </div>
 
+            {/* Active status */}
+            <div className="mb-6 flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="isActive"
+                checked={form.isActive}
+                onChange={(e) =>
+                  setForm((previous) => ({
+                    ...previous,
+                    isActive: e.target.checked,
+                  }))
+                }
+              />
+              <label htmlFor="isActive" className="text-sm">
+                Active product
+              </label>
+            </div>
+
+            {/* Actions */}
             <div className="flex gap-3">
               <button
                 type="submit"
-                className="flex-1 bg-primary-600 text-white py-2 px-4 rounded hover:bg-primary-700"
+                disabled={saving}
+                className="flex-1 rounded bg-primary-600 px-4 py-2 text-white hover:bg-primary-700 disabled:opacity-50"
               >
-                {mode === "create" ? "Add Product" : "Update Product"}
+                {saving
+                  ? "Saving..."
+                  : mode === "create"
+                    ? "Add Product"
+                    : "Update Product"}
               </button>
+
               <button
                 type="button"
-                onClick={() => setMode("list")}
-                className="flex-1 bg-slate-200 text-slate-700 py-2 px-4 rounded hover:bg-slate-300"
+                onClick={handleCancel}
+                disabled={saving}
+                className="flex-1 rounded bg-slate-200 px-4 py-2 text-slate-700 hover:bg-slate-300"
               >
                 Cancel
               </button>
@@ -252,45 +400,70 @@ export function ProductsPage() {
         </div>
       )}
 
-      {/* Products list */}
-      <div>
-        <ul className="divide-y divide-slate-200">
-          {products.map((p) => (
-            <li key={p.id} className="py-3 flex items-center gap-3">
-              <img
-                src={p.imageUrl || "/placeholder.svg"}
-                alt={p.name}
-                className="h-8 w-8 object-cover rounded"
-              />
-              <div className="flex-1">
-                <div className="font-medium">{p.name}</div>
-                <div className="text-sm text-slate-500">
-                  Category: {p.categoryName || "—"} • Stock: {p.stockQuantity}
-                </div>
-              </div>
+      {/* Products List */}
+      <div className="rounded bg-white shadow">
+        {loading ? (
+          <p className="p-6 text-center text-slate-500">
+            Loading products...
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-200">
+            {products.map((product) => (
+              <li
+                key={product.id}
+                className="flex items-center gap-3 p-4"
+              >
+                <img
+                  src={product.imageUrl || "/placeholder.svg"}
+                  alt={product.name}
+                  className="h-12 w-12 rounded object-cover"
+                />
 
-              <div className="flex gap-1">
-                <button
-                  onClick={() => handleEdit(p.id)}
-                  className="text-primary-600 hover:text-primary-800 text-sm"
-                  title="Edit"
-                >
-                  <Edit3Icon className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => handleDelete(p.id)}
-                  className="text-red-600 hover:text-red-800 text-sm"
-                  title="Delete"
-                >
-                  <Trash2Icon className="h-4 w-4" />
-                </button>
-              </div>
-            </li>
-          ))}
-          {products.length === 0 && (
-            <li className="py-3 text-slate-500">No products found</li>
-          )}
-        </ul>
+                <div className="flex-1">
+                  <div className="font-medium text-slate-900">
+                    {product.name}
+                  </div>
+
+                  <div className="text-sm text-slate-500">
+                    Category: {product.categoryName || "—"} · Stock:{" "}
+                    {product.stockQuantity}
+                  </div>
+
+                  <div className="text-sm text-slate-600">
+                    Price: {product.price}
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(product)}
+                    title="Edit"
+                    className="text-primary-600 hover:text-primary-800"
+                  >
+                    <Edit3Icon className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(product.id)}
+                    disabled={deletingId === product.id}
+                    title="Delete"
+                    className="text-red-600 hover:text-red-800 disabled:opacity-50"
+                  >
+                    <Trash2Icon className="h-4 w-4" />
+                  </button>
+                </div>
+              </li>
+            ))}
+
+            {products.length === 0 && (
+              <li className="p-6 text-center text-slate-500">
+                No products found.
+              </li>
+            )}
+          </ul>
+        )}
       </div>
     </section>
   );

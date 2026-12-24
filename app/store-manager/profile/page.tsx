@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { UserCogIcon } from "lucide-react";
+
 import { useStoreManager } from "@/lib/store-manager/useStoreManager";
 
-export function ProfilePage() {
+export default function ProfilePage() {
   const {
     getProfile,
     updateProfile,
@@ -28,7 +30,7 @@ export function ProfilePage() {
     async function load() {
       try {
         const { data } = await getProfile();
-        setProfile(data.data);
+        setProfile(data);
       } catch (err) {
         setError("Failed to load profile");
         console.error("Get profile error:", err);
@@ -48,7 +50,8 @@ export function ProfilePage() {
         email: profile.email,
         image: profile.image,
       });
-      setProfile(data.data);
+      setProfile(data);
+      setError(null);
       setSuccess(true);
     } catch (err) {
       setError("Failed to update profile");

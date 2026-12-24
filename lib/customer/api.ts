@@ -91,9 +91,6 @@ export const customerApi = {
   getOrder: async (orderId: string) =>
     (await request<CustomerOrder>(orderPath(orderId))).data,
 
-  cancelOrder: async (orderId: string) =>
-    (await request<CustomerOrder>(`${orderPath(orderId)}/cancel`, "POST")).data,
-
   getStats: async () => (await request<OrderStats>("/orders/stats")).data,
 
   getProfile: async () => (await request<CustomerProfile>("/users/me")).data,

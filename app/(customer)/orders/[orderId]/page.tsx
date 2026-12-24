@@ -5,14 +5,12 @@ import { useParams } from "next/navigation"
 import * as React from "react"
 import { ArrowLeftIcon, CheckIcon } from "lucide-react"
 
-import { ConfirmActionButton } from "@/components/admin/confirm-action-button"
 import { ErrorState } from "@/components/admin/data-states"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { RequireAuth } from "@/components/auth/require-auth"
 import { CARD, LoadingBlock, PageShell } from "@/components/customer/page-shell"
 import { PriceSummary } from "@/components/orders/price-summary"
 import { ProductImage } from "@/components/products/product-image"
-import { useToast } from "@/components/ui/toast"
 import { formatDateTime, humanize, ORDER_STATUSES } from "@/lib/admin/format"
 import { customerApi } from "@/lib/customer/api"
 import type { CustomerOrder } from "@/lib/customer/types"
@@ -75,29 +73,12 @@ function Progress({ order }: { order: CustomerOrder }) {
 }
 
 function OrderContent({ orderId }: { orderId: string }) {
-  const { showToast } = useToast()
-  const {
-    data: order,
-    error,
-    reload,
-    setData,
-  } = useLoad(orderId, () => customerApi.getOrder(orderId))
+  const { data: order, error, reload } = useLoad(orderId, () =>
+    customerApi.getOrder(orderId)
+  )
 
   if (error) return <ErrorState message={error} onRetry={reload} />
   if (!order) return <LoadingBlock label="Loading your order" />
-
-  async function cancel() {
-    try {
-      setData(await customerApi.cancelOrder(orderId))
-      showToast("Your order was cancelled.", "success")
-    } catch (cause) {
-      showToast(
-        cause instanceof Error ? cause.message : "Could not cancel the order.",
-        "error"
-      )
-      reload()
-    }
-  }
 
   const address = order.deliveryAddress
   const addressLine = [
@@ -122,17 +103,7 @@ function OrderContent({ orderId }: { orderId: string }) {
             {formatDateTime(order.placedAt)}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <StatusBadge status={order.status} />
-          {order.canCancel ? (
-            <ConfirmActionButton
-              label="Cancel order"
-              confirmLabel="Yes, cancel it"
-              tone="danger"
-              onConfirm={cancel}
-            />
-          ) : null}
-        </div>
+        <StatusBadge status={order.status} />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">

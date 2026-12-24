@@ -24,8 +24,6 @@ export type CustomerOrder = {
   status: string
   paymentMethod: string
   paymentStatus: string
-  /** Decided by the server; only a pending order can be cancelled. */
-  canCancel: boolean
   items: Array<{
     productId: string
     name: string

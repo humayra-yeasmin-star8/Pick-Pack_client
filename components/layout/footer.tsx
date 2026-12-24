@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { BanknoteIcon, MapPinIcon } from "lucide-react"
+import { BanknoteIcon, CreditCardIcon, MapPinIcon } from "lucide-react"
 
 import { BackToTop } from "@/components/layout/back-to-top"
 import { NavbarBrand } from "@/components/layout/navbar-brand"
@@ -11,12 +11,10 @@ import {
 } from "@/components/layout/social-icons"
 import { FOOTER_SECTIONS, SOCIAL_LINKS } from "@/lib/navigation"
 
-/**
- * Only what checkout accepts today. Add SSLCommerz (BR-009, FR-011) here once
- * online payment is built.
- */
+/** Only what checkout accepts (BR-009, FR-011). */
 const PAYMENT_METHODS = [
   { label: "Cash on Delivery", icon: BanknoteIcon },
+  { label: "SSLCommerz", icon: CreditCardIcon },
 ] as const
 
 const SOCIAL_ICONS = {

@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/admin/data-states"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { RequireAuth } from "@/components/auth/require-auth"
 import { CARD, LoadingBlock, PageShell } from "@/components/customer/page-shell"
+import { PayNow } from "@/components/orders/pay-now"
 import { PriceSummary } from "@/components/orders/price-summary"
 import { ProductImage } from "@/components/products/product-image"
 import { formatDateTime, humanize, ORDER_STATUSES } from "@/lib/admin/format"
@@ -181,6 +182,7 @@ function OrderContent({ orderId }: { orderId: string }) {
               </span>
               <StatusBadge status={order.paymentStatus} />
             </div>
+            <PayNow order={order} />
           </section>
           <section className={CARD}>
             <h2 className="mb-4 text-base font-extrabold text-brand-ink">

@@ -67,13 +67,19 @@ export const customerApi = {
     customerNote: string
     idempotencyKey: string
     expectedTotal: number
+    paymentMethod: "cod" | "sslcommerz"
   }) =>
+    (await request<CustomerOrder>("/checkout/place-order", "POST", input)).data,
+
+  /** Opens a payment and gives the SSLCommerz page to go to. */
+  startPayment: async (orderId: string) =>
     (
-      await request<CustomerOrder>("/checkout/place-order", "POST", {
-        ...input,
-        paymentMethod: "cod",
-      })
-    ).data,
+      await request<{ redirectUrl: string }>(
+        "/payments/sslcommerz/initiate",
+        "POST",
+        { orderId }
+      )
+    ).data.redirectUrl,
 
   listOrders: async (
     params: { page?: number; pageSize?: number; status?: string } = {}

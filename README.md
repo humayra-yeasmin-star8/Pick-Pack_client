@@ -20,7 +20,7 @@ Small grocery stores rarely have their own online shop. Pick&Pack gives them one
 **Customers**
 - Register and log in with email or Google
 - Cart that holds one store's products at a time
-- Checkout with a delivery address and Cash on Delivery
+- Checkout with a delivery address, and Cash on Delivery or online payment (SSLCommerz)
 - Order history with step-by-step progress
 - Dashboard with charts, and a profile with a saved address
 

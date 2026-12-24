@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
-import { BanknoteIcon } from "lucide-react"
+import { BanknoteIcon, CreditCardIcon } from "lucide-react"
 
 import { Spinner } from "@/components/common/skeletons"
 import { ErrorState } from "@/components/admin/data-states"
@@ -31,6 +31,21 @@ import { formatBdt } from "@/lib/utils"
 
 const CUSTOMER_ROLES = ["customer"] as const
 
+const PAYMENT_METHODS = [
+  {
+    value: "cod",
+    label: "Cash on delivery",
+    hint: "Pay in cash when your order arrives.",
+    icon: BanknoteIcon,
+  },
+  {
+    value: "sslcommerz",
+    label: "Pay online",
+    hint: "Card, bKash, Nagad and more, through SSLCommerz.",
+    icon: CreditCardIcon,
+  },
+] as const
+
 function CheckoutContent() {
   const router = useRouter()
   const { user } = useAuth()
@@ -57,6 +72,8 @@ function CheckoutContent() {
     if (!preview.data || isPlacing) return
     const form = new FormData(event.currentTarget)
     const deliveryAddress = readAddress(form)
+    const paymentMethod =
+      form.get("paymentMethod") === "sslcommerz" ? "sslcommerz" : "cod"
 
     setFormError(null)
     setIsPlacing(true)
@@ -66,6 +83,7 @@ function CheckoutContent() {
         customerNote: String(form.get("customerNote") ?? "").trim(),
         idempotencyKey,
         expectedTotal: preview.data.finalTotal,
+        paymentMethod,
       })
       setIsPlaced(true)
       cart.reload()
@@ -75,7 +93,17 @@ function CheckoutContent() {
           .updateProfile({ deliveryAddress })
           .catch(() => showToast("Your address could not be saved.", "error"))
       }
-      showToast(`Order ${order.orderNumber} placed.`, "success")
+      if (paymentMethod === "sslcommerz") {
+        try {
+          window.location.assign(await customerApi.startPayment(order.id))
+          return
+        } catch {
+          // The order is saved, so the customer can pay from its page.
+          showToast("Could not open the payment page. Try Pay now.", "error")
+        }
+      } else {
+        showToast(`Order ${order.orderNumber} placed.`, "success")
+      }
       router.replace(`/orders/${encodeURIComponent(order.id)}`)
     } catch (error) {
       setFormError(
@@ -148,19 +176,33 @@ function CheckoutContent() {
           <h2 className="mb-3 text-base font-extrabold text-brand-ink">
             Payment
           </h2>
-          <div className="flex items-center gap-3 rounded-xl border border-brand-green/40 bg-brand-green-soft/50 p-4">
-            <BanknoteIcon
-              className="size-5 shrink-0 text-brand-green"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="text-sm font-bold text-brand-ink">
-                Cash on delivery
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Pay in cash when your order arrives.
-              </p>
-            </div>
+          <div className="space-y-3">
+            {PAYMENT_METHODS.map(({ value, label, hint, icon: Icon }) => (
+              <label
+                key={value}
+                className="flex cursor-pointer items-center gap-3 rounded-xl border border-brand-border p-4 has-checked:border-brand-green/40 has-checked:bg-brand-green-soft/50"
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value={value}
+                  defaultChecked={value === "cod"}
+                  className="size-4 accent-brand-green"
+                />
+                <Icon
+                  className="size-5 shrink-0 text-brand-green"
+                  aria-hidden="true"
+                />
+                <span>
+                  <span className="block text-sm font-bold text-brand-ink">
+                    {label}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">
+                    {hint}
+                  </span>
+                </span>
+              </label>
+            ))}
           </div>
         </section>
       </div>

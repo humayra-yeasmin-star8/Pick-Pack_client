@@ -39,10 +39,9 @@ export const STORE_MANAGER_NAV_ITEMS: readonly StoreManagerNavItem[] = [
   {
     label: "My Store",
     href: "/store-manager/store",
-    subtitle: "Store identity and fulfillment details.",
+    subtitle: "View your assigned store information and status.",
     icon: StoreIcon,
     group: "Workspace",
-    soon: true,
   },
   {
     label: "Products",

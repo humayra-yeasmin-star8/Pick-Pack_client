@@ -31,6 +31,7 @@ import { useAdminList, useDebouncedValue } from "@/lib/admin/use-admin-list";
 
 const PAYMENT_STATUSES = [
   { value: "PAID", label: "Paid" },
+  { value: "UNPAID", label: "Unpaid" },
   { value: "PENDING", label: "Pending" },
   { value: "INITIATED", label: "Initiated" },
   { value: "FAILED", label: "Failed" },

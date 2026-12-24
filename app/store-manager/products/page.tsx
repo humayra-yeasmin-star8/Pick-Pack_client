@@ -1,635 +1,301 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
-import Image from "next/image";
+import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Edit3Icon,
-  EyeIcon,
-  PackageIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { Edit3Icon, EyeIcon, PackageIcon, Trash2Icon } from "lucide-react";
 
+import { ErrorState } from "@/components/admin/data-states";
+import { ProductImage } from "@/components/products/product-image";
+import { ProductForm, StoreNotReady } from "@/components/store-manager/product-form";
 import { StockStatusBadge } from "@/components/store-manager/dashboard/shared";
+import { useToast } from "@/components/ui/toast";
 import { formatCurrency } from "@/lib/admin/format";
+import {
+  StoreManagerApiError,
+  type ProductCategory,
+  type ProductInput,
+  type StoreManagerProduct,
+} from "@/lib/store-manager/api";
 import { LOW_STOCK_THRESHOLD } from "@/lib/store-manager/dashboard-data";
+import type { StoreManagerSummary } from "@/lib/store-manager/types";
 import { useStoreManager } from "@/lib/store-manager/useStoreManager";
-import type { StoreManagerProduct } from "@/lib/store-manager/api";
 
-type ProductForm = {
-  name: string;
-  description: string;
-  categoryId: string;
-  price: number;
-  discountedPrice: number | null;
-  unit: string;
-  stockQuantity: number;
-  imageUrl: string | null;
-  isActive: boolean;
+const PRODUCTS_PATH = "/store-manager/products";
+
+const ICON_BUTTON =
+  "rounded-full p-2 text-console-muted transition hover:bg-console-soft hover:text-brand-green-dark disabled:opacity-50";
+
+type PageData = {
+  store: StoreManagerSummary["store"];
+  products: StoreManagerProduct[];
+  categories: ProductCategory[];
 };
 
-type Mode = "list" | "create" | "edit" | "view";
-
-const initialForm: ProductForm = {
-  name: "",
-  description: "",
-  categoryId: "",
-  price: 0,
-  discountedPrice: null,
-  unit: "kg",
-  stockQuantity: 0,
-  imageUrl: null,
-  isActive: true,
-};
-
-function productToForm(product: StoreManagerProduct): ProductForm {
-  return {
-    name: product.name,
-    description: product.description,
-    categoryId: product.categoryId,
-    price: product.price,
-    discountedPrice: product.discountedPrice,
-    unit: product.unit,
-    stockQuantity: product.stockQuantity,
-    imageUrl: product.imageUrl,
-    isActive: product.isActive,
-  };
+function ProductPhoto({ product, size }: { product: StoreManagerProduct; size: string }) {
+  return (
+    <span
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-console-soft ${size}`}
+    >
+      {product.imageUrl ? (
+        <ProductImage src={product.imageUrl} alt="" fill sizes="96px" className="object-cover" />
+      ) : (
+        <PackageIcon aria-hidden="true" className="size-5 text-console-muted" />
+      )}
+    </span>
+  );
 }
 
-function ProductsPageContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const newParam = searchParams.get("new") === "1";
-  const editParam = searchParams.get("edit");
-  const viewParam = searchParams.get("view");
-  const lowStockOnly = searchParams.get("stock") === "low";
-
-  const {
-    listProducts,
-    createProduct,
-    updateProduct,
-    deleteProduct,
-  } = useStoreManager();
-
-  const [products, setProducts] = useState<StoreManagerProduct[]>([]);
-  const [form, setForm] = useState<ProductForm>(initialForm);
-
-  const [mode, setMode] = useState<Mode>(() =>
-    newParam && !editParam && !viewParam ? "create" : "list",
+function Price({ product }: { product: StoreManagerProduct }) {
+  return product.discountedPrice !== null ? (
+    <>
+      {formatCurrency(product.discountedPrice)}{" "}
+      <s className="font-normal text-console-muted">{formatCurrency(product.price)}</s>
+    </>
+  ) : (
+    formatCurrency(product.price)
   );
-  const [editingProduct, setEditingProduct] = useState<string | null>(null);
-  const [viewingProduct, setViewingProduct] = useState<StoreManagerProduct | null>(
-    null,
-  );
+}
 
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [reloadToken, setReloadToken] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-
-    listProducts({ page: 1, pageSize: 100 })
-      .then((result) => {
-        if (!active) return;
-        setProducts(result.data);
-        setError("");
-
-        const requestedEdit = editParam
-          ? result.data.find((product) => product.id === editParam)
-          : undefined;
-        if (requestedEdit) {
-          setForm(productToForm(requestedEdit));
-          setEditingProduct(requestedEdit.id);
-          setMode("edit");
-          return;
-        }
-
-        const requestedView = viewParam
-          ? result.data.find((product) => product.id === viewParam)
-          : undefined;
-        if (requestedView) {
-          setViewingProduct(requestedView);
-          setMode("view");
-        }
-      })
-      .catch((err) => {
-        if (!active) return;
-        console.error("Load products error:", err);
-        setError(err instanceof Error ? err.message : "Failed to load products.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [listProducts, editParam, viewParam, reloadToken]);
-
-  const onChange = (
-    field: keyof ProductForm,
-    e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
-  ) => {
-    const value = e.target.value;
-
-    setForm((previous) => ({
-      ...previous,
-      [field]:
-        field === "price" || field === "stockQuantity"
-          ? Number(value)
-          : field === "discountedPrice"
-            ? value === ""
-              ? null
-              : Number(value)
-            : field === "imageUrl"
-              ? value || null
-              : value,
-    }));
-  };
-
-  const handleCreateClick = () => {
-    setForm(initialForm);
-    setEditingProduct(null);
-    setViewingProduct(null);
-    setError("");
-    setMode("create");
-  };
-
-  const handleEdit = (product: StoreManagerProduct) => {
-    setForm(productToForm(product));
-    setEditingProduct(product.id);
-    setViewingProduct(null);
-    setError("");
-    setMode("edit");
-  };
-
-  const handleView = (product: StoreManagerProduct) => {
-    setViewingProduct(product);
-    setEditingProduct(null);
-    setError("");
-    setMode("view");
-  };
-
-  const handleCancel = () => {
-    setMode("list");
-    setEditingProduct(null);
-    setViewingProduct(null);
-    setForm(initialForm);
-    setError("");
-    if (searchParams.toString()) {
-      router.replace("/store-manager/products");
-    }
-  };
-
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    try {
-      setSaving(true);
-      setError("");
-
-      const productData = {
-        name: form.name.trim(),
-        description: form.description.trim(),
-        categoryId: form.categoryId,
-        price: form.price,
-        discountedPrice: form.discountedPrice,
-        unit: form.unit,
-        stockQuantity: form.stockQuantity,
-        imageUrl: form.imageUrl,
-      };
-
-      if (mode === "create") {
-        await createProduct(productData);
-      } else if (mode === "edit" && editingProduct) {
-        await updateProduct(editingProduct, {
-          ...productData,
-          isActive: form.isActive,
-        });
-      }
-
-      handleCancel();
-      setReloadToken((token) => token + 1);
-    } catch (err) {
-      console.error("Save product error:", err);
-      setError(err instanceof Error ? err.message : "Failed to save product.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this product?")) {
-      return;
-    }
-
-    try {
-      setDeletingId(id);
-      setError("");
-
-      await deleteProduct(id);
-
-      setProducts((previous) =>
-        previous.filter((product) => product.id !== id),
-      );
-    } catch (err) {
-      console.error("Delete product error:", err);
-      setError(err instanceof Error ? err.message : "Failed to delete product.");
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const visibleProducts = lowStockOnly
-    ? products.filter((product) => product.stockQuantity <= LOW_STOCK_THRESHOLD)
-    : products;
+function ProductDetails({ product }: { product: StoreManagerProduct }) {
+  const rows = [
+    { label: "Price", value: <Price product={product} /> },
+    { label: "Stock", value: product.stockQuantity },
+    { label: "Unit", value: product.unit || "—" },
+    { label: "Store", value: product.storeName || "—" },
+    { label: "In the shop", value: product.isActive ? "Shown" : "Hidden" },
+  ];
 
   return (
-    <section className="mx-auto max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">
-          Products <PackageIcon className="ml-2 inline h-5 w-5" />
-        </h1>
-
-        {mode === "list" && (
-          <button
-            type="button"
-            onClick={handleCreateClick}
-            className="rounded bg-primary-600 px-4 py-2 text-white hover:bg-primary-700"
-          >
-            Add Product
-          </button>
-        )}
+    <section className="rounded-2xl border border-console-line bg-white p-5 shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <ProductPhoto product={product} size="size-20" />
+          <div>
+            <h2 className="text-lg font-extrabold text-brand-ink">{product.name}</h2>
+            <p className="mt-1 text-sm text-console-muted">
+              {product.categoryName ?? "Uncategorized"}
+            </p>
+          </div>
+        </div>
+        <StockStatusBadge product={product} />
       </div>
-
-      {lowStockOnly && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f2dda6] bg-brand-yellow-soft/50 px-4 py-3 text-xs">
-          <p className="font-bold text-[#92400e]">
-            Inventory watch · showing {visibleProducts.length} product
-            {visibleProducts.length === 1 ? "" : "s"} with{" "}
-            {LOW_STOCK_THRESHOLD} units or fewer
-          </p>
-          <Link
-            href="/store-manager/products"
-            className="font-bold text-brand-green-dark underline underline-offset-2"
-          >
-            Show all products
-          </Link>
-        </div>
-      )}
-
-      {error && (
-        <p className="rounded bg-red-50 p-3 text-sm text-red-600">{error}</p>
-      )}
-
-      {mode === "view" && viewingProduct ? (
-        <div className="rounded-xl border border-console-line bg-white p-6 shadow">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-console-line bg-console-soft">
-                {viewingProduct.imageUrl ? (
-                  <Image
-                    src={viewingProduct.imageUrl}
-                    alt={viewingProduct.name}
-                    width={64}
-                    height={64}
-                    unoptimized
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  <PackageIcon
-                    aria-hidden="true"
-                    className="size-6 text-console-muted"
-                  />
-                )}
-              </span>
-              <div>
-                <h2 className="text-xl font-semibold text-brand-ink">
-                  {viewingProduct.name}
-                </h2>
-                <p className="mt-1 text-sm text-console-muted">
-                  {viewingProduct.categoryName ?? "Uncategorized"}
-                </p>
-              </div>
-            </div>
-            <StockStatusBadge product={viewingProduct} />
+      <dl className="mt-5 grid gap-4 border-t border-console-line pt-5 text-sm sm:grid-cols-3">
+        {rows.map((row) => (
+          <div key={row.label}>
+            <dt className="text-xs font-semibold text-console-muted">{row.label}</dt>
+            <dd className="mt-1 font-bold text-brand-ink">{row.value}</dd>
           </div>
-
-          <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-console-line pt-5 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs font-bold text-console-muted uppercase">Price</dt>
-              <dd className="mt-1 font-bold text-brand-ink">
-                {formatCurrency(viewingProduct.price)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-bold text-console-muted uppercase">
-                Discounted price
-              </dt>
-              <dd className="mt-1 font-bold text-brand-ink">
-                {viewingProduct.discountedPrice !== null
-                  ? formatCurrency(viewingProduct.discountedPrice)
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-bold text-console-muted uppercase">
-                Stock available
-              </dt>
-              <dd className="mt-1 font-bold text-brand-ink">
-                {viewingProduct.stockQuantity} {viewingProduct.unit || "units"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-bold text-console-muted uppercase">
-                Visibility
-              </dt>
-              <dd className="mt-1 font-bold text-brand-ink">
-                {viewingProduct.isActive ? "Active" : "Inactive"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs font-bold text-console-muted uppercase">
-                Description
-              </dt>
-              <dd className="mt-1 text-console-muted">
-                {viewingProduct.description || "No description provided."}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="mt-6 flex gap-3">
-            <button
-              type="button"
-              onClick={() => handleEdit(viewingProduct)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded bg-primary-600 px-4 py-2 text-white hover:bg-primary-700"
-            >
-              <Edit3Icon className="h-4 w-4" />
-              Edit product
-            </button>
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="flex-1 rounded bg-slate-200 px-4 py-2 text-slate-700 hover:bg-slate-300"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {(mode === "create" || mode === "edit") && (
-        <div className="rounded bg-white p-6 shadow">
-          <h2 className="mb-4 text-xl font-semibold">
-            {mode === "create" ? "Add Product" : "Edit Product"}
-          </h2>
-
-          <form onSubmit={handleSubmit}>
-            <div className="mb-4">
-              <label className="mb-1 block text-sm font-medium">Name</label>
-              <input
-                type="text"
-                value={form.name}
-                onChange={(e) => onChange("name", e)}
-                required
-                className="w-full rounded border px-3 py-2 text-slate-900"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label className="mb-1 block text-sm font-medium">Description</label>
-              <textarea
-                value={form.description}
-                onChange={(e) => onChange("description", e)}
-                rows={3}
-                className="w-full rounded border px-3 py-2 text-slate-900"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label className="mb-1 block text-sm font-medium">Category ID</label>
-              <input
-                type="text"
-                value={form.categoryId}
-                onChange={(e) => onChange("categoryId", e)}
-                required
-                placeholder="Enter category ID"
-                className="w-full rounded border px-3 py-2 text-slate-900"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label className="mb-1 block text-sm font-medium">Price</label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.price}
-                onChange={(e) => onChange("price", e)}
-                required
-                className="w-full rounded border px-3 py-2 text-slate-900"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label className="mb-1 block text-sm font-medium">
-                Discounted Price
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.discountedPrice ?? ""}
-                onChange={(e) => onChange("discountedPrice", e)}
-                className="w-full rounded border px-3 py-2 text-slate-900"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label className="mb-1 block text-sm font-medium">Unit</label>
-              <select
-                value={form.unit}
-                onChange={(e) => onChange("unit", e)}
-                className="w-full rounded border px-3 py-2 text-slate-900"
-              >
-                <option value="kg">kg</option>
-                <option value="pcs">pcs</option>
-                <option value="liters">liters</option>
-              </select>
-            </div>
-
-            <div className="mb-4">
-              <label className="mb-1 block text-sm font-medium">
-                Stock Quantity
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={form.stockQuantity}
-                onChange={(e) => onChange("stockQuantity", e)}
-                required
-                className="w-full rounded border px-3 py-2 text-slate-900"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label className="mb-1 block text-sm font-medium">Image URL</label>
-              <input
-                type="url"
-                value={form.imageUrl ?? ""}
-                onChange={(e) => onChange("imageUrl", e)}
-                placeholder="Optional image URL"
-                className="w-full rounded border px-3 py-2 text-slate-900"
-              />
-            </div>
-
-            <div className="mb-6 flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="isActive"
-                checked={form.isActive}
-                onChange={(e) =>
-                  setForm((previous) => ({
-                    ...previous,
-                    isActive: e.target.checked,
-                  }))
-                }
-              />
-              <label htmlFor="isActive" className="text-sm">
-                Active product
-              </label>
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                type="submit"
-                disabled={saving}
-                className="flex-1 rounded bg-primary-600 px-4 py-2 text-white hover:bg-primary-700 disabled:opacity-50"
-              >
-                {saving
-                  ? "Saving..."
-                  : mode === "create"
-                    ? "Add Product"
-                    : "Update Product"}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={saving}
-                className="flex-1 rounded bg-slate-200 px-4 py-2 text-slate-700 hover:bg-slate-300"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <div className="rounded bg-white shadow">
-        {loading ? (
-          <p className="p-6 text-center text-slate-500">Loading products...</p>
-        ) : (
-          <ul className="divide-y divide-slate-200">
-            {visibleProducts.map((product) => (
-              <li key={product.id} className="flex items-center gap-3 p-4">
-                <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded bg-console-soft">
-                  {product.imageUrl ? (
-                    <Image
-                      src={product.imageUrl}
-                      alt={product.name}
-                      width={48}
-                      height={48}
-                      unoptimized
-                      className="h-12 w-12 rounded object-cover"
-                    />
-                  ) : (
-                    <PackageIcon
-                      aria-hidden="true"
-                      className="size-5 text-console-muted"
-                    />
-                  )}
-                </span>
-
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium text-slate-900">
-                    {product.name}
-                  </div>
-                  <div className="text-sm text-slate-500">
-                    Category: {product.categoryName || "—"} · Stock:{" "}
-                    {product.stockQuantity}
-                  </div>
-                  <div className="text-sm text-slate-600">
-                    Price: {formatCurrency(product.price)}
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-3">
-                  <div className="hidden sm:block">
-                    <StockStatusBadge product={product} />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleView(product)}
-                    title="View"
-                    aria-label={`View ${product.name}`}
-                    className="text-console-muted hover:text-brand-green-dark"
-                  >
-                    <EyeIcon className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(product)}
-                    title="Edit"
-                    aria-label={`Edit ${product.name}`}
-                    className="text-primary-600 hover:text-primary-800"
-                  >
-                    <Edit3Icon className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(product.id)}
-                    disabled={deletingId === product.id}
-                    title="Delete"
-                    aria-label={`Delete ${product.name}`}
-                    className="text-red-600 hover:text-red-800 disabled:opacity-50"
-                  >
-                    <Trash2Icon className="h-4 w-4" />
-                  </button>
-                </div>
-              </li>
-            ))}
-
-            {visibleProducts.length === 0 && (
-              <li className="p-6 text-center text-slate-500">
-                {lowStockOnly
-                  ? "No low-stock products found."
-                  : "No products found."}
-              </li>
-            )}
-          </ul>
-        )}
+        ))}
+      </dl>
+      <p className="mt-4 text-sm leading-6 text-console-muted">
+        {product.description || "No description."}
+      </p>
+      <div className="mt-5 flex gap-3">
+        <Link
+          href={`${PRODUCTS_PATH}?edit=${encodeURIComponent(product.id)}`}
+          className="rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-green-dark"
+        >
+          Edit product
+        </Link>
+        <Link
+          href={PRODUCTS_PATH}
+          className="rounded-full border border-console-line bg-white px-5 py-2.5 text-sm font-semibold text-brand-ink transition hover:bg-console-soft"
+        >
+          Close
+        </Link>
       </div>
     </section>
   );
 }
 
+function ProductsPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { showToast } = useToast();
+  const { getDashboardSummary, listProducts, listCategories, createProduct, updateProduct, deleteProduct } =
+    useStoreManager();
+
+  // The address decides what is open, so links and the back button work.
+  const isAdding = searchParams.get("new") === "1";
+  const editId = searchParams.get("edit");
+  const viewId = searchParams.get("view");
+  const lowStockOnly = searchParams.get("stock") === "low";
+
+  const [data, setData] = React.useState<PageData | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [reloadToken, setReloadToken] = React.useState(0);
+  const reload = () => setReloadToken((token) => token + 1);
+
+  React.useEffect(() => {
+    let active = true;
+    Promise.all([getDashboardSummary(), listProducts({ page: 1, pageSize: 100 }), listCategories()])
+      .then(([summary, products, categories]) => {
+        if (!active) return;
+        setData({ store: summary.data.store, products: products.data, categories: categories.data });
+        setError(null);
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        if (cause instanceof StoreManagerApiError && cause.code === "STORE_NOT_FOUND") {
+          setData({ store: null, products: [], categories: [] });
+          return;
+        }
+        setError(cause instanceof Error ? cause.message : "Could not load your products.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [getDashboardSummary, listProducts, listCategories, reloadToken]);
+
+  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (!data) {
+    return (
+      <div
+        aria-busy="true"
+        aria-label="Loading products"
+        className="h-64 animate-pulse rounded-2xl border border-console-line bg-white"
+      />
+    );
+  }
+
+  const { store, products, categories } = data;
+  const selected = products.find((product) => product.id === (editId ?? viewId));
+  const canAdd = store?.status === "approved";
+  const visibleProducts = lowStockOnly
+    ? products.filter((product) => product.stockQuantity <= LOW_STOCK_THRESHOLD)
+    : products;
+
+  async function handleSave(input: ProductInput) {
+    const { data: saved } = editId
+      ? await updateProduct(editId, input)
+      : await createProduct(input);
+    showToast(`${saved.name} was ${editId ? "updated" : "added"}.`, "success");
+    router.replace(PRODUCTS_PATH);
+    reload();
+  }
+
+  async function handleDelete(product: StoreManagerProduct) {
+    if (!window.confirm(`Delete ${product.name}? This cannot be undone.`)) return;
+    setDeletingId(product.id);
+    try {
+      await deleteProduct(product.id);
+      showToast(`${product.name} was deleted.`, "success");
+      if (product.id === editId || product.id === viewId) router.replace(PRODUCTS_PATH);
+      reload();
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not delete the product.", "error");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold tracking-tight text-brand-ink">Products</h1>
+          {store ? <p className="mt-0.5 text-sm text-console-muted">{store.name}</p> : null}
+        </div>
+        {canAdd && !isAdding ? (
+          <Link
+            href={`${PRODUCTS_PATH}?new=1`}
+            className="rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-green-dark"
+          >
+            Add product
+          </Link>
+        ) : null}
+      </div>
+
+      {!canAdd ? <StoreNotReady status={store?.status ?? null} /> : null}
+      {(isAdding && canAdd) || (editId && selected) ? (
+        <ProductForm
+          key={editId ?? "new"}
+          product={editId ? selected : undefined}
+          storeName={store?.name ?? ""}
+          categories={categories}
+          onSave={handleSave}
+          onCancel={() => router.replace(PRODUCTS_PATH)}
+        />
+      ) : null}
+      {viewId && !editId && selected ? <ProductDetails product={selected} /> : null}
+      {(editId ?? viewId) && !selected ? (
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          This product was not found in your store.
+        </p>
+      ) : null}
+
+      {lowStockOnly ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f2dda6] bg-brand-yellow-soft/50 px-4 py-3 text-sm">
+          <p className="font-semibold text-[#92400e]">
+            Showing products with {LOW_STOCK_THRESHOLD} or fewer left
+          </p>
+          <Link href={PRODUCTS_PATH} className="font-bold text-brand-green-dark hover:underline">
+            Show all products
+          </Link>
+        </div>
+      ) : null}
+
+      <ul className="divide-y divide-console-line overflow-hidden rounded-2xl border border-console-line bg-white shadow-sm">
+        {visibleProducts.map((product) => (
+          <li key={product.id} className="flex items-center gap-3 p-4">
+            <ProductPhoto product={product} size="size-12" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-brand-ink">{product.name}</p>
+              <p className="truncate text-xs text-console-muted">
+                {product.categoryName ?? "Uncategorized"} · {product.stockQuantity} in stock
+              </p>
+              <p className="text-sm font-semibold text-brand-ink">
+                <Price product={product} />
+              </p>
+            </div>
+            <span className="hidden sm:block">
+              <StockStatusBadge product={product} />
+            </span>
+            <div className="flex shrink-0">
+              <Link
+                href={`${PRODUCTS_PATH}?view=${encodeURIComponent(product.id)}`}
+                aria-label={`View ${product.name}`}
+                className={ICON_BUTTON}
+              >
+                <EyeIcon className="size-4" />
+              </Link>
+              <Link
+                href={`${PRODUCTS_PATH}?edit=${encodeURIComponent(product.id)}`}
+                aria-label={`Edit ${product.name}`}
+                className={ICON_BUTTON}
+              >
+                <Edit3Icon className="size-4" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => handleDelete(product)}
+                disabled={deletingId === product.id}
+                aria-label={`Delete ${product.name}`}
+                className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-600`}
+              >
+                <Trash2Icon className="size-4" />
+              </button>
+            </div>
+          </li>
+        ))}
+        {visibleProducts.length === 0 ? (
+          <li className="p-8 text-center text-sm text-console-muted">
+            {lowStockOnly ? "Nothing is running low." : "You have no products yet."}
+          </li>
+        ) : null}
+      </ul>
+    </>
+  );
+}
+
 export default function ProductsPage() {
   return (
-    <Suspense
-      fallback={
-        <p className="mx-auto max-w-4xl p-6 text-center text-slate-500">
-          Loading products...
-        </p>
-      }
-    >
-      <ProductsPageContent />
-    </Suspense>
+    <section className="mx-auto w-full max-w-5xl space-y-5">
+      <React.Suspense fallback={null}>
+        <ProductsPageContent />
+      </React.Suspense>
+    </section>
   );
 }

@@ -13,6 +13,7 @@ import {
 import { PageHeader } from "@/components/admin/page-header";
 import { Pagination } from "@/components/admin/pagination";
 import { StatusBadge } from "@/components/admin/status-badge";
+import { ProductImage } from "@/components/products/product-image";
 import { useToast } from "@/components/ui/toast";
 import { adminApi } from "@/lib/admin/api";
 import {
@@ -68,8 +69,12 @@ export default function AdminProductsPage() {
       header: "Product",
       cell: (product) => (
         <div className="flex items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-green-soft text-brand-green">
-            <PackageIcon className="size-4" aria-hidden="true" />
+          <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-green-soft text-brand-green">
+            {product.imageUrl ? (
+              <ProductImage src={product.imageUrl} alt="" fill sizes="40px" className="object-cover" />
+            ) : (
+              <PackageIcon className="size-4" aria-hidden="true" />
+            )}
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-brand-ink">
@@ -87,8 +92,8 @@ export default function AdminProductsPage() {
       header: "Store / Category",
       cell: (product) => (
         <div className="space-y-0.5 text-xs text-[#6b7a70]">
-          <p className="truncate font-mono text-[10px]">{product.storeId || "—"}</p>
-          <p className="truncate font-mono text-[10px]">{product.categoryId || "—"}</p>
+          <p className="truncate font-semibold text-brand-ink">{product.storeName ?? "Unknown store"}</p>
+          <p className="truncate">{product.categoryName ?? "Uncategorized"}</p>
         </div>
       ),
     },
@@ -159,7 +164,7 @@ export default function AdminProductsPage() {
       <PageHeader
         eyebrow="Admin"
         title="Products"
-        description="Review every catalog product and toggle its availability. Changes are persisted in MongoDB."
+        description="Turn a product off to hide it from the shop, or back on to sell it again."
       />
 
       <ListToolbar>

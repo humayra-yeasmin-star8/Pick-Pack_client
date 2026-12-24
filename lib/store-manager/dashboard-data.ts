@@ -167,20 +167,6 @@ export function buildSalesBuckets(
   };
 }
 
-export function orderStatusLabel(status: string, deliveryStatus?: string | null): string {
-  const normalized = status.trim().toLowerCase();
-  if (normalized === "delivery_ongoing" || normalized === "out_for_delivery") {
-    return "Out for Delivery";
-  }
-  if (normalized === "ready_for_delivery") return "Ready for Delivery";
-  if (normalized === "cancelled" || normalized === "canceled") return "Cancelled";
-  if (normalized === "completed") return "Completed";
-  if (normalized === "packing" && deliveryStatus) return "Packing";
-  return status
-    .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
-}
-
 export function formatStockQuantity(
   quantity: number,
   unit: string | null | undefined,

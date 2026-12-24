@@ -48,11 +48,27 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(date);
 }
 
+/** Matches ORDER_STATUSES in api/src/modules/orders/orders.status.ts. */
+export const ORDER_STATUSES = [
+  "pending",
+  "confirmed",
+  "packing",
+  "ready_for_delivery",
+  "delivery_ongoing",
+  "delivered",
+  "cancelled",
+] as const;
+
 const LABEL_OVERRIDES: Record<string, string> = {
   store_manager: "Store Manager",
   pending_approval: "Pending approval",
-  delivery_ongoing: "Delivery ongoing",
+  ready_for_delivery: "Ready for delivery",
+  delivery_ongoing: "Out for delivery",
+  cod: "Cash on delivery",
   COD: "Cash on delivery",
+  cod_pending: "Unpaid",
+  sslcommerz: "SSLCommerz",
+  UNPAID: "Unpaid",
   PAID: "Paid",
   PENDING: "Pending",
   INITIATED: "Initiated",
@@ -90,10 +106,14 @@ const STATUS_TONE: Record<string, Tone> = {
   refunded: "warning",
   inactive: "danger",
   pending: "warning",
+  unpaid: "warning",
+  cod_pending: "warning",
+  in_progress: "info",
   pending_approval: "warning",
   initiated: "warning",
   processing: "warning",
   packing: "warning",
+  ready_for_delivery: "info",
   delivery_ongoing: "info",
   confirmed: "info",
 };

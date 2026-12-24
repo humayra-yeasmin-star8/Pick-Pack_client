@@ -58,13 +58,24 @@ export interface AdminProduct {
   name: string;
   description: string;
   storeId: string;
+  storeName: string | null;
   categoryId: string;
+  categoryName: string | null;
   price: number;
   stockQuantity: number;
   unit: string;
   imageUrl: string | null;
   isActive: boolean;
   createdAt: string | null;
+}
+
+export interface AdminCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  isActive: boolean;
+  productCount: number;
 }
 
 export interface AdminOrder {

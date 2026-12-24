@@ -10,6 +10,8 @@ type AuthContextValue = {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isPending: boolean;
+  /** Reloads the signed-in user after their details change. */
+  refreshUser: () => void;
   logout: () => Promise<void>;
 };
 
@@ -19,6 +21,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const session = authClient.useSession();
   const user = toAuthUser(session.data?.user);
+  const { refetch } = session;
 
   const logout = React.useCallback(async () => {
     await authClient.signOut();
@@ -31,9 +34,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       isAuthenticated: user !== null,
       isPending: session.isPending,
+      refreshUser: () => void refetch(),
       logout,
     }),
-    [user, session.isPending, logout],
+    [user, session.isPending, refetch, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

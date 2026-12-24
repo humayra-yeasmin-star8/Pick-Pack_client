@@ -11,10 +11,13 @@ import {
   StoreIcon,
 } from "lucide-react";
 
+import { ProductImage } from "@/components/products/product-image";
+import { StockStatusBadge } from "@/components/store-manager/dashboard/shared";
 import { StoreSetupForm } from "@/components/store-manager/store-setup-form";
+import { formatCurrency } from "@/lib/admin/format";
 import { StoreManagerApiError } from "@/lib/store-manager/api";
 import { useStoreManager } from "@/lib/store-manager/useStoreManager";
-import type { StoreManagerSummary } from "@/lib/store-manager/types";
+import type { StoreManagerProduct, StoreManagerSummary } from "@/lib/store-manager/types";
 import { cn } from "@/lib/utils";
 
 type LoadState = "loading" | "ready" | "error";
@@ -35,7 +38,7 @@ function statusTone(status: string): {
     return {
       badge: "bg-brand-green-soft text-brand-green-dark ring-1 ring-brand-green/20",
       icon: CheckCircle2Icon,
-      note: "Your store is approved. Store visibility/selling eligibility is controlled by platform rules.",
+      note: "Your store is approved and customers can order from it.",
     };
   }
   if (value === "pending_approval" || value === "pending") {
@@ -49,29 +52,21 @@ function statusTone(status: string): {
     return {
       badge: "bg-red-50 text-red-700 ring-1 ring-red-200",
       icon: AlertCircleIcon,
-      note: "This store is not currently active for selling. Contact platform admin for next steps.",
+      note: "This store is not currently active for selling. Contact the admin for next steps.",
     };
   }
   return {
     badge: "bg-console-soft text-console-muted ring-1 ring-console-line",
     icon: ShieldIcon,
-    note: "Store status was loaded from your assigned store record.",
+    note: "",
   };
 }
 
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-console-line bg-console-canvas/40 p-4">
-      <p className="text-[11px] font-bold tracking-[0.14em] text-console-muted uppercase">{label}</p>
-      <div className="mt-2 text-sm font-semibold text-brand-ink break-words">{value}</div>
-    </div>
-  );
-}
-
 export default function MyStorePage() {
-  const { getDashboardSummary } = useStoreManager();
+  const { getDashboardSummary, listProducts } = useStoreManager();
   const [state, setState] = React.useState<LoadState>("loading");
   const [summary, setSummary] = React.useState<StoreManagerSummary | null>(null);
+  const [products, setProducts] = React.useState<StoreManagerProduct[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
   const [reloadToken, setReloadToken] = React.useState(0);
@@ -79,10 +74,11 @@ export default function MyStorePage() {
   React.useEffect(() => {
     let active = true;
 
-    getDashboardSummary()
-      .then((result) => {
+    Promise.all([getDashboardSummary(), listProducts({ page: 1, pageSize: 100 })])
+      .then(([result, productList]) => {
         if (!active) return;
         setSummary(result.data);
+        setProducts(productList.data);
         setError(null);
         setState("ready");
       })
@@ -103,7 +99,7 @@ export default function MyStorePage() {
     return () => {
       active = false;
     };
-  }, [getDashboardSummary, reloadToken]);
+  }, [getDashboardSummary, listProducts, reloadToken]);
 
   function refresh() {
     setError(null);
@@ -126,7 +122,7 @@ export default function MyStorePage() {
           <div className="min-w-0">
             <h2 className="text-base font-extrabold tracking-tight text-brand-ink sm:text-lg">My Store</h2>
             <p className="mt-0.5 text-xs text-console-muted">
-              View your assigned store information. Only your own store data is shown.
+              Your store, its approval status and its products.
             </p>
           </div>
         </div>
@@ -170,11 +166,7 @@ export default function MyStorePage() {
           <section className="rounded-2xl border border-console-line bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="text-[11px] font-bold tracking-[0.14em] text-console-muted uppercase">Store record</p>
-                <h3 className="mt-2 text-2xl font-extrabold tracking-tight text-brand-ink">{store.name || "Unnamed store"}</h3>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-console-muted">
-                  This information is loaded from your assigned store via the existing store-manager API.
-                </p>
+                <h3 className="text-2xl font-extrabold tracking-tight text-brand-ink">{store.name || "Unnamed store"}</h3>
               </div>
               <span className={cn("inline-flex items-center gap-2 self-start rounded-full px-3 py-1.5 text-xs font-bold", tone.badge)}>
                 <StatusIcon className="size-4" aria-hidden="true" />
@@ -182,57 +174,64 @@ export default function MyStorePage() {
               </span>
             </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Field label="Store name" value={store.name || "—"} />
-              <Field label="Store ID" value={<span className="font-mono text-xs sm:text-sm">{store.id || "—"}</span>} />
-              <Field label="Status" value={statusLabel(store.status)} />
-            </div>
-
-            <div className="mt-5 rounded-2xl border border-brand-border/70 bg-brand-cream/40 p-4">
-              <p className="text-sm font-semibold text-brand-ink">Status note</p>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">{tone.note}</p>
-            </div>
+            <p className="mt-2 text-sm leading-6 text-console-muted">{tone.note}</p>
           </section>
 
           <section className="rounded-2xl border border-console-line bg-white p-5 shadow-sm sm:p-6">
-            <h3 className="text-base font-extrabold tracking-tight text-brand-ink">Store management</h3>
-            <p className="mt-2 text-sm leading-6 text-console-muted">
-              Editing store details is not available here because the current store-manager API does not expose a store update endpoint for store-owned profile fields (such as description, contact details, address, or logo). The available real store-manager endpoints provide store identity/status (dashboard/profile) and store-scoped products/orders/profile management.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Link
-                href="/store-manager/products"
-                className="inline-flex items-center rounded-full bg-brand-green px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-green/90"
-              >
-                Manage products
-              </Link>
-              <Link
-                href="/store-manager/orders"
-                className="inline-flex items-center rounded-full border border-console-line bg-white px-4 py-2 text-sm font-semibold text-brand-ink transition hover:bg-console-soft"
-              >
-                Manage orders
-              </Link>
-              <Link
-                href="/store-manager/profile"
-                className="inline-flex items-center rounded-full border border-console-line bg-white px-4 py-2 text-sm font-semibold text-brand-ink transition hover:bg-console-soft"
-              >
-                Manager profile
-              </Link>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-base font-extrabold tracking-tight text-brand-ink">
+                Products ({products.length})
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/store-manager/products"
+                  className="inline-flex items-center rounded-full border border-console-line bg-white px-4 py-2 text-sm font-semibold text-brand-ink transition hover:bg-console-soft"
+                >
+                  Manage products
+                </Link>
+                {store.status === "approved" ? (
+                  <Link
+                    href="/store-manager/products?new=1"
+                    className="inline-flex items-center rounded-full bg-brand-green px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-green-dark"
+                  >
+                    Add product
+                  </Link>
+                ) : null}
+              </div>
             </div>
-          </section>
-
-          <section className="rounded-2xl border border-console-line bg-white p-5 shadow-sm sm:p-6">
-            <h3 className="text-base font-extrabold tracking-tight text-brand-ink">Access & ownership</h3>
-            <ul className="mt-3 space-y-2 text-sm leading-6 text-console-muted">
-              <li className="flex gap-2">
-                <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand-green" />
-                This page uses authenticated store-manager API requests (`credentials: include`) and only shows the store returned for the logged-in store manager.
-              </li>
-              <li className="flex gap-2">
-                <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand-green" />
-                Store-scoped operations (products/orders) are enforced by existing backend ownership checks; this page does not expose other managers&apos; stores.
-              </li>
-            </ul>
+            {products.length === 0 ? (
+              <p className="py-8 text-center text-sm text-console-muted">
+                This store has no products yet.
+              </p>
+            ) : (
+              <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                {products.map((product) => (
+                  <li key={product.id}>
+                    <Link
+                      href={`/store-manager/products?view=${encodeURIComponent(product.id)}`}
+                      className="block overflow-hidden rounded-2xl border border-console-line transition hover:border-brand-green/40"
+                    >
+                      <div className="relative aspect-[4/3] bg-console-soft">
+                        <ProductImage
+                          src={product.imageUrl ?? ""}
+                          alt=""
+                          fill
+                          sizes="(min-width: 1024px) 270px, 50vw"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="space-y-1.5 p-3">
+                        <p className="truncate text-sm font-bold text-brand-ink">{product.name}</p>
+                        <p className="text-sm font-semibold text-brand-ink">
+                          {formatCurrency(product.discountedPrice ?? product.price)}
+                        </p>
+                        <StockStatusBadge product={product} />
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </>
       )}

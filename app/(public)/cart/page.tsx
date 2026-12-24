@@ -16,6 +16,9 @@ const PRIMARY_BUTTON =
 
 function CartContent() {
   const { items, itemCount, status, isUpdating, clearCart, reload } = useCart()
+  const needsFix = items.some(
+    (item) => !item.available || item.quantity > item.stockQuantity
+  )
 
   if (status === "loading") {
     return (
@@ -93,6 +96,15 @@ function CartContent() {
         <p className="mt-3 text-xs leading-5 text-muted-foreground">
           The delivery charge is added at checkout.
         </p>
+        {needsFix ? (
+          <p className="mt-4 rounded-xl bg-red-50 px-3.5 py-3 text-sm text-red-700">
+            Fix the items marked in red to continue.
+          </p>
+        ) : (
+          <Link href="/checkout" className={`mt-4 w-full ${PRIMARY_BUTTON}`}>
+            Go to checkout
+          </Link>
+        )}
       </section>
     </div>
   )

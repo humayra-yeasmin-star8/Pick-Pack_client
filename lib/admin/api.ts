@@ -1,5 +1,6 @@
 import type {
   AccountStatus,
+  AdminCategory,
   AdminOrder,
   AdminOrderDetail,
   AdminProduct,
@@ -120,6 +121,47 @@ export const adminApi = {
     return adminFetch<AdminUser>(
       `/api/v1/admin/users/${encodeURIComponent(userId)}/status`,
       { method: "PATCH", ...jsonBody({ status }) },
+    );
+  },
+
+  updateUserRole(
+    userId: string,
+    role: "customer" | "store_manager",
+  ): Promise<ApiResult<AdminUser>> {
+    return adminFetch<AdminUser>(
+      `/api/v1/admin/users/${encodeURIComponent(userId)}/role`,
+      { method: "PATCH", ...jsonBody({ role }) },
+    );
+  },
+
+  listCategories(): Promise<ApiResult<AdminCategory[]>> {
+    return adminFetch<AdminCategory[]>("/api/v1/admin/categories");
+  },
+
+  createCategory(input: {
+    name: string;
+    description: string;
+  }): Promise<ApiResult<AdminCategory>> {
+    return adminFetch<AdminCategory>("/api/v1/admin/categories", {
+      method: "POST",
+      ...jsonBody(input),
+    });
+  },
+
+  updateCategory(
+    categoryId: string,
+    input: Partial<Pick<AdminCategory, "name" | "description" | "isActive">>,
+  ): Promise<ApiResult<AdminCategory>> {
+    return adminFetch<AdminCategory>(
+      `/api/v1/admin/categories/${encodeURIComponent(categoryId)}`,
+      { method: "PATCH", ...jsonBody(input) },
+    );
+  },
+
+  deleteCategory(categoryId: string): Promise<ApiResult<{ id: string }>> {
+    return adminFetch<{ id: string }>(
+      `/api/v1/admin/categories/${encodeURIComponent(categoryId)}`,
+      { method: "DELETE" },
     );
   },
 

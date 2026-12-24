@@ -135,7 +135,7 @@ export const FOOTER_SECTIONS: readonly FooterSection[] = [
     title: "Customer Support",
     links: [
       { label: "My Account", href: "/profile" },
-      { label: "Orders", href: "/dashboard" },
+      { label: "Orders", href: "/orders" },
       { label: "Delivery Information", href: "/support" },
       { label: "FAQs", href: "/support" },
     ],

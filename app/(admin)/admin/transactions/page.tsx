@@ -13,12 +13,13 @@ import { PageHeader } from "@/components/admin/page-header";
 import { Pagination } from "@/components/admin/pagination";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { adminApi } from "@/lib/admin/api";
-import { formatCurrency, formatDateTime } from "@/lib/admin/format";
+import { formatCurrency, formatDateTime, humanize } from "@/lib/admin/format";
 import type { AdminTransaction } from "@/lib/admin/types";
 import { useAdminList, useDebouncedValue } from "@/lib/admin/use-admin-list";
 
 const PAYMENT_STATUSES = [
   { value: "PAID", label: "Paid" },
+  { value: "UNPAID", label: "Unpaid" },
   { value: "PENDING", label: "Pending" },
   { value: "INITIATED", label: "Initiated" },
   { value: "FAILED", label: "Failed" },
@@ -52,7 +53,7 @@ export default function AdminTransactionsPage() {
               {transaction.transactionId}
             </p>
             <p className="truncate text-xs text-[#7a877e]">
-              {transaction.gateway || "Payment gateway"}
+              {humanize(transaction.gateway)}
             </p>
           </div>
         </div>
@@ -126,7 +127,7 @@ export default function AdminTransactionsPage() {
       <PageHeader
         eyebrow="Admin"
         title="Transactions"
-        description="Payment records from MongoDB. Filter by payment status to reconcile orders with the gateway."
+        description="The payment for every order. Cash on delivery is unpaid until the order is delivered."
       />
 
       <ListToolbar>
@@ -153,7 +154,7 @@ export default function AdminTransactionsPage() {
         error={error}
         onRetry={refresh}
         emptyTitle="No transactions found"
-        emptyDescription="Transactions appear here once customers pay for orders."
+        emptyDescription="Transactions appear here once customers place orders."
       />
 
       <Pagination

@@ -51,7 +51,7 @@ export function SearchBar({
         onSubmit(trimmed)
       } else {
         // Default: navigate to shop page with search query
-        router.push(`?q=${encodeURIComponent(trimmed)}`)
+        router.push(`/shop?q=${encodeURIComponent(trimmed)}`)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Search failed")
@@ -63,7 +63,7 @@ export function SearchBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full max-w-xs"
+      className="w-full max-w-md"
       role="search"
       aria-label="Search products"
     >
@@ -124,33 +124,33 @@ export function SearchBar({
             </svg>
           </div>
         )}
+        <Button
+          type="submit"
+          disabled={isSearching || !value.trim()}
+          className="absolute top-1/2 right-2 h-9 -translate-y-1/2 rounded-xl px-4 text-sm font-bold transition-colors hover:bg-brand-green/30"
+        >
+          {isSearching ? (
+            <svg
+              className="size-4 animate-spin"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <circle
+                cx="12"
+                cy="12"
+                r="10"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="4"
+              />
+              <path
+                fill="none"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12l4 8 8-3.95a8 8 0 01-.91 7.07l-6.29 6.29a8 8 0 01-1.06-1.06l6.29 6.29a8 8 0 01-.91-7.07L4 12z"
+              />
+            </svg>
+          ) : "Search"}
+        </Button>
       </div>
-      <Button
-        type="submit"
-        disabled={isSearching || !value.trim()}
-        className="absolute top-1/2 right-2 h-9 -translate-y-1/2 rounded-xl px-4 text-sm font-bold transition-colors hover:bg-brand-green/30"
-      >
-        {isSearching ? (
-          <svg
-            className="size-4 animate-spin"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <circle
-              cx="12"
-              cy="12"
-              r="10"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              fill="none"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12l4 8 8-3.95a8 8 0 01-.91 7.07l-6.29 6.29a8 8 0 01-1.06-1.06l6.29 6.29a8 8 0 01-.91-7.07L4 12z"
-            />
-          </svg>
-        ) : "Search"}
-      </Button>
     </form>
   )
 }

@@ -1,4 +1,4 @@
-import type { ApiResult, PaginationMeta } from "./types";
+import type { ApiResult, PaginationMeta, StoreManagerOrder } from "./types";
 
 const DEFAULT_API_URL = "http://localhost:5000";
 
@@ -123,21 +123,21 @@ export interface StoreManagerProduct {
   updatedAt: string | null;
 }
 
-export interface StoreManagerOrder {
+export interface ProductCategory {
   id: string;
-  orderNumber: string;
-  customerId: string;
-  customerName: string | null;
-  storeId: string;
-  status: string;
-  deliveryStatus: string | null;
-  paymentStatus: string;
-  paymentMethod: string;
-  finalTotal: number;
-  currency: string;
-  itemCount: number;
-  placedAt: string | null;
-  createdAt: string | null;
+  name: string;
+}
+
+export interface ProductInput {
+  name: string;
+  description: string;
+  categoryId: string;
+  price: number;
+  discountedPrice: number | null;
+  unit: string;
+  stockQuantity: number;
+  imageUrl: string | null;
+  isActive: boolean;
 }
 
 export interface StoreManagerProfile {
@@ -178,16 +178,20 @@ export const storeManagerApi = {
     );
   },
 
-  createProduct(input: {
-    name: string;
-    description: string;
-    categoryId: string;
-    price: number;
-    discountedPrice?: number | null;
-    unit: string;
-    stockQuantity: number;
-    imageUrl?: string | null;
-  }): Promise<ApiResult<StoreManagerProduct>> {
+  listCategories(): Promise<ApiResult<ProductCategory[]>> {
+    return storeManagerFetch<ProductCategory[]>("/api/v1/categories");
+  },
+
+  /** Saves a photo and resolves to its address. */
+  async uploadImage(dataUrl: string): Promise<string> {
+    const { data } = await storeManagerFetch<{ url: string }>("/api/v1/uploads/images", {
+      method: "POST",
+      ...jsonBody({ dataUrl }),
+    });
+    return data.url;
+  },
+
+  createProduct(input: ProductInput): Promise<ApiResult<StoreManagerProduct>> {
     return storeManagerFetch<StoreManagerProduct>(
       `/api/v1/store-manager/products`,
       { method: "POST", ...jsonBody(input) },
@@ -196,17 +200,7 @@ export const storeManagerApi = {
 
   updateProduct(
     productId: string,
-    input: {
-      name?: string;
-      description?: string;
-      categoryId?: string;
-      price?: number;
-      discountedPrice?: number | null;
-      unit?: string;
-      stockQuantity?: number;
-      imageUrl?: string | null;
-      isActive?: boolean;
-    },
+    input: Partial<ProductInput>,
   ): Promise<ApiResult<StoreManagerProduct>> {
     return storeManagerFetch<StoreManagerProduct>(
       `/api/v1/store-manager/products/${encodeURIComponent(productId)}`,
@@ -224,6 +218,12 @@ export const storeManagerApi = {
   listOrders(params: ListParams = {}): Promise<ApiResult<StoreManagerOrder[]>> {
     return storeManagerFetch<StoreManagerOrder[]>(
       `/api/v1/store-manager/orders${buildQuery(params)}`,
+    );
+  },
+
+  getOrder(orderId: string): Promise<ApiResult<StoreManagerOrder>> {
+    return storeManagerFetch<StoreManagerOrder>(
+      `/api/v1/store-manager/orders/${encodeURIComponent(orderId)}`,
     );
   },
 

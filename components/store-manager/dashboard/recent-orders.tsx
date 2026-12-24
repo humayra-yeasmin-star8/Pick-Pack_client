@@ -10,10 +10,7 @@ import {
 
 import { StatusBadge } from "@/components/admin/status-badge";
 import { formatCurrency, formatDate, initials } from "@/lib/admin/format";
-import {
-  getOrderDate,
-  orderStatusLabel,
-} from "@/lib/store-manager/dashboard-data";
+import { getOrderDate } from "@/lib/store-manager/dashboard-data";
 import type { StoreManagerOrder } from "@/lib/store-manager/types";
 import { cn } from "@/lib/utils";
 import {
@@ -127,7 +124,7 @@ export function RecentOrders({
                       <td className="px-4 py-3.5">
                         <StatusBadge
                           status={order.status}
-                          label={orderStatusLabel(order.status, order.deliveryStatus)}
+                          
                         />
                       </td>
                       <td className="px-5 py-3.5 text-right">

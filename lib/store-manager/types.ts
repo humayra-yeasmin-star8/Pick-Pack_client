@@ -49,6 +49,11 @@ export interface StoreManagerOrder {
   itemCount: number;
   placedAt: string | null;
   createdAt: string | null;
+  /** Statuses the server allows next, in order. */
+  nextStatuses: string[];
+  items: Array<{ name: string; unit: string; quantity: number; lineTotal: number }>;
+  deliveryAddress: Record<string, unknown> | null;
+  customerNote: string;
 }
 
 export interface StoreManagerProfile {

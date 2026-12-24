@@ -9,20 +9,30 @@ import {
   ShoppingCartIcon,
 } from "lucide-react";
 
+import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
 import { ErrorState } from "@/components/admin/data-states";
-import { formatCurrency, formatNumber } from "@/lib/admin/format";
-import { orderStatusLabel } from "@/lib/store-manager/dashboard-data";
+import { FilterSelect } from "@/components/admin/list-toolbar";
+import { Pagination } from "@/components/admin/pagination";
+import { StatusBadge } from "@/components/admin/status-badge";
+import { useToast } from "@/components/ui/toast";
+import { formatCurrency, formatNumber, humanize, ORDER_STATUSES } from "@/lib/admin/format";
 import { useStoreManager } from "@/lib/store-manager/useStoreManager";
-import type { StoreManagerOrder } from "@/lib/store-manager/types";
+import type { PaginationMeta, StoreManagerOrder } from "@/lib/store-manager/types";
 import { cn } from "@/lib/utils";
 
-const STATUS_ACTIONS = [
-  { value: "confirm", label: "Confirm" },
-  { value: "processing", label: "Ready for Delivery" },
-  { value: "out_for_delivery", label: "Out for Delivery" },
-  { value: "delivered", label: "Delivered" },
-  { value: "cancel", label: "Cancel" },
-] as const;
+const ADDRESS_FIELDS = ["fullName", "phone", "addressLine", "area", "city", "postalCode"];
+
+/** Button text for moving an order to each status. */
+const ACTION_LABELS: Record<string, string> = {
+  confirmed: "Confirm order",
+  packing: "Start packing",
+  ready_for_delivery: "Ready for delivery",
+  delivery_ongoing: "Out for delivery",
+  delivered: "Mark delivered",
+  cancelled: "Cancel order",
+};
+
+const STATUS_OPTIONS = ORDER_STATUSES.map((value) => ({ value, label: humanize(value) }));
 
 function formatOrderDate(value: string | null): string {
   if (!value) return "—";
@@ -36,49 +46,35 @@ function formatOrderDate(value: string | null): string {
       });
 }
 
-function statusTone(status: string): string {
-  switch (status) {
-    case "delivered":
-      return "bg-brand-green-soft text-brand-green-dark";
-    case "cancelled":
-    case "canceled":
-      return "bg-red-50 text-red-700";
-    case "pending":
-      return "bg-brand-yellow-soft text-[#92400e]";
-    case "confirmed":
-    case "packing":
-    case "delivery_ongoing":
-      return "bg-console-soft text-[#4c5d52]";
-    default:
-      return "bg-console-soft text-console-muted";
-  }
-}
-
 function OrdersPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedOrderId = searchParams.get("order");
-  const { listOrders, updateOrderStatus } = useStoreManager();
+  const { listOrders, getOrder, updateOrderStatus } = useStoreManager();
 
+  const { showToast } = useToast();
   const [orders, setOrders] = useState<StoreManagerOrder[]>([]);
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMeta>();
   const [loading, setLoading] = useState(true);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<StoreManagerOrder | null>(null);
+  const [missingOrderId, setMissingOrderId] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     let active = true;
 
-    listOrders({ page: 1, pageSize: 100 })
+    listOrders({ page, pageSize: 20, status })
       .then((result) => {
         if (!active) return;
         setOrders(result.data);
+        setPagination(result.pagination);
         setError(null);
       })
       .catch((err: unknown) => {
         if (!active) return;
-        console.error("Orders list error:", err);
         setError(
           err instanceof Error ? err.message : "Unable to load your orders.",
         );
@@ -90,31 +86,35 @@ function OrdersPageContent() {
     return () => {
       active = false;
     };
-  }, [listOrders, reloadToken]);
+  }, [listOrders, page, status, reloadToken]);
 
-  const selectedOrder = selectedOrderId
-    ? orders.find((order) => order.id === selectedOrderId) ?? null
-    : null;
+  // Loaded by itself so a link works for an order on any page.
+  useEffect(() => {
+    if (!selectedOrderId) return;
+    let active = true;
+    getOrder(selectedOrderId).then(
+      (result) => active && setSelectedOrder(result.data),
+      () => active && setMissingOrderId(selectedOrderId),
+    );
+    return () => {
+      active = false;
+    };
+  }, [getOrder, selectedOrderId, reloadToken]);
 
-  const handleUpdateStatus = async (orderId: string, newStatus: string) => {
-    if (!window.confirm(`Update order status to ${newStatus}?`)) return;
+  const order =
+    selectedOrder && selectedOrder.id === selectedOrderId ? selectedOrder : null;
+
+  const handleUpdateStatus = async (orderId: string, next: string) => {
     try {
-      setUpdatingId(orderId);
-      setError(null);
-      setNotice(null);
-      const result = await updateOrderStatus(orderId, newStatus);
-      setOrders((previous) =>
-        previous.map((order) => (order.id === orderId ? result.data : order)),
-      );
-      setNotice("Order status updated.");
+      const { data } = await updateOrderStatus(orderId, next);
+      showToast(`${data.orderNumber} is now ${humanize(data.status).toLowerCase()}.`, "success");
     } catch (err: unknown) {
-      console.error("Update order status error:", err);
-      setError(
+      showToast(
         err instanceof Error ? err.message : "Unable to update order status.",
+        "error",
       );
-    } finally {
-      setUpdatingId(null);
     }
+    setReloadToken((token) => token + 1);
   };
 
   return (
@@ -155,16 +155,7 @@ function OrdersPageContent() {
         />
       ) : (
         <>
-          {notice ? (
-            <p
-              role="status"
-              className="rounded-xl border border-brand-green/20 bg-brand-green-soft/50 px-4 py-2.5 text-xs font-bold text-brand-green-dark"
-            >
-              {notice}
-            </p>
-          ) : null}
-
-          {selectedOrderId && !loading && !selectedOrder ? (
+          {selectedOrderId && missingOrderId === selectedOrderId ? (
             <div className="rounded-2xl border border-console-line bg-white p-6 text-center shadow-xs">
               <ClipboardListIcon
                 aria-hidden="true"
@@ -174,8 +165,7 @@ function OrdersPageContent() {
                 Order not found
               </p>
               <p className="mt-1 text-xs text-console-muted">
-                This order may belong to another store or is outside your
-                recent order list.
+                It may belong to another store.
               </p>
               <Link
                 href="/store-manager/orders"
@@ -186,7 +176,7 @@ function OrdersPageContent() {
             </div>
           ) : null}
 
-          {selectedOrder ? (
+          {order ? (
             <div className="rounded-2xl border border-console-line bg-white p-5 shadow-xs sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-console-line pb-4">
                 <div>
@@ -194,17 +184,10 @@ function OrdersPageContent() {
                     Order details
                   </p>
                   <h2 className="mt-1 text-lg font-extrabold text-brand-ink">
-                    {selectedOrder.orderNumber}
+                    {order.orderNumber}
                   </h2>
                 </div>
-                <span
-                  className={cn(
-                    "rounded-full px-3 py-1 text-[11px] font-bold",
-                    statusTone(selectedOrder.status),
-                  )}
-                >
-                  {orderStatusLabel(selectedOrder.status)}
-                </span>
+                <StatusBadge status={order.status} />
               </div>
 
               <dl className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
@@ -213,7 +196,7 @@ function OrdersPageContent() {
                     Customer
                   </dt>
                   <dd className="mt-1 font-bold text-brand-ink">
-                    {selectedOrder.customerName ?? "N/A"}
+                    {order.customerName ?? "N/A"}
                   </dd>
                 </div>
                 <div>
@@ -221,7 +204,7 @@ function OrdersPageContent() {
                     Placed on
                   </dt>
                   <dd className="mt-1 font-bold text-brand-ink">
-                    {formatOrderDate(selectedOrder.placedAt)}
+                    {formatOrderDate(order.placedAt)}
                   </dd>
                 </div>
                 <div>
@@ -230,8 +213,8 @@ function OrdersPageContent() {
                   </dt>
                   <dd className="mt-1 font-bold text-brand-green-dark">
                     {formatCurrency(
-                      selectedOrder.finalTotal,
-                      selectedOrder.currency || "BDT",
+                      order.finalTotal,
+                      order.currency || "BDT",
                     )}
                   </dd>
                 </div>
@@ -240,7 +223,7 @@ function OrdersPageContent() {
                     Items
                   </dt>
                   <dd className="mt-1 font-bold text-brand-ink">
-                    {formatNumber(selectedOrder.itemCount)}
+                    {formatNumber(order.itemCount)}
                   </dd>
                 </div>
                 <div>
@@ -248,7 +231,7 @@ function OrdersPageContent() {
                     Payment
                   </dt>
                   <dd className="mt-1 font-bold text-brand-ink">
-                    {selectedOrder.paymentStatus} · {selectedOrder.paymentMethod}
+                    {humanize(order.paymentStatus)} · {humanize(order.paymentMethod)}
                   </dd>
                 </div>
                 <div>
@@ -256,33 +239,86 @@ function OrdersPageContent() {
                     Delivery
                   </dt>
                   <dd className="mt-1 font-bold text-brand-ink">
-                    {selectedOrder.deliveryStatus ?? "—"}
+                    {humanize(order.deliveryStatus)}
                   </dd>
                 </div>
               </dl>
 
-              <div className="mt-5 border-t border-console-line pt-4">
-                <p className="text-[10px] font-bold tracking-wide text-console-muted uppercase">
-                  Update status
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {STATUS_ACTIONS.map((action) => (
-                    <button
-                      key={action.value}
-                      type="button"
-                      disabled={updatingId === selectedOrder.id}
-                      onClick={() =>
-                        handleUpdateStatus(selectedOrder.id, action.value)
-                      }
-                      className="rounded-full border border-console-line bg-console-canvas px-3 py-1.5 text-[11px] font-bold text-brand-ink transition hover:border-brand-green/40 hover:bg-brand-green-soft/50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {action.label}
-                    </button>
-                  ))}
+              <div className="mt-5 grid gap-5 border-t border-console-line pt-4 sm:grid-cols-2">
+                <div>
+                  <h3 className="text-[10px] font-bold tracking-wide text-console-muted uppercase">
+                    Products to pack
+                  </h3>
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {order.items.map((item, index) => (
+                      <li key={index} className="flex justify-between gap-3">
+                        <span className="text-brand-ink">
+                          {item.quantity} × {item.name}
+                          {item.unit ? (
+                            <span className="text-console-muted"> ({item.unit})</span>
+                          ) : null}
+                        </span>
+                        <span className="font-bold text-brand-ink">
+                          {formatCurrency(item.lineTotal)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="text-[10px] font-bold tracking-wide text-console-muted uppercase">
+                    Deliver to
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-brand-ink">
+                    {ADDRESS_FIELDS.map((field) => order.deliveryAddress?.[field])
+                      .filter((value) => typeof value === "string" && value)
+                      .join(", ") || "Not recorded"}
+                  </p>
+                  {order.customerNote ? (
+                    <p className="mt-1 text-sm text-console-muted">
+                      Note: {order.customerNote}
+                    </p>
+                  ) : null}
                 </div>
               </div>
+
+              {order.nextStatuses.length > 0 ? (
+                <div className="mt-5 border-t border-console-line pt-4">
+                  <h3 className="text-[10px] font-bold tracking-wide text-console-muted uppercase">
+                    Update status
+                  </h3>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {order.nextStatuses.map((next) => (
+                      <ConfirmActionButton
+                        // A new key closes any open confirmation after an update.
+                        key={`${order.status}-${next}`}
+                        label={ACTION_LABELS[next] ?? humanize(next)}
+                        confirmLabel={
+                          next === "delivered" && order.paymentMethod === "cod"
+                            ? "Yes, delivered and cash received"
+                            : "Yes, confirm"
+                        }
+                        tone={next === "cancelled" ? "danger" : "success"}
+                        onConfirm={() => handleUpdateStatus(order.id, next)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : null}
+
+          <FilterSelect
+            label="Order status"
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+            allLabel="All orders"
+            options={STATUS_OPTIONS}
+            className="block w-48"
+          />
 
           <div className="overflow-hidden rounded-2xl border border-console-line bg-white shadow-[0_6px_20px_-18px_rgba(20,38,28,0.35)]">
             {loading ? (
@@ -296,7 +332,7 @@ function OrdersPageContent() {
                   className="mx-auto size-8 text-console-muted"
                 />
                 <p className="mt-2 text-sm font-bold text-brand-ink">
-                  No orders yet
+                  {status ? "No orders with this status" : "No orders yet"}
                 </p>
                 <p className="mt-1 text-xs text-console-muted">
                   Customer orders for your store will appear here.
@@ -354,14 +390,7 @@ function OrdersPageContent() {
                           {formatCurrency(order.finalTotal, order.currency || "BDT")}
                         </td>
                         <td className="px-4 py-3.5">
-                          <span
-                            className={cn(
-                              "rounded-full px-2.5 py-1 text-[10px] font-bold",
-                              statusTone(order.status),
-                            )}
-                          >
-                            {orderStatusLabel(order.status)}
-                          </span>
+                          <StatusBadge status={order.status} />
                         </td>
                         <td className="px-5 py-3.5 text-right">
                           <Link
@@ -378,6 +407,7 @@ function OrdersPageContent() {
               </div>
             )}
           </div>
+          <Pagination pagination={pagination} onPageChange={setPage} isLoading={loading} />
         </>
       )}
     </section>

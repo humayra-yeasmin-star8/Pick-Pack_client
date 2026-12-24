@@ -1,61 +1,106 @@
-import type { IOrder } from "@/lib/store-manager/types";
+import type { PaginationMeta } from "@/lib/admin/types"
+import type {
+  CustomerOrder,
+  CustomerProfile,
+  DeliveryAddress,
+  OrderPage,
+  OrderPricing,
+  OrderStats,
+} from "@/lib/customer/types"
 
-const DEFAULT_API_URL = "http://localhost:5000";
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"
+).replace(/\/$/, "")
 
-function getApiBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "");
+export class CustomerApiError extends Error {
+  readonly code: string
+
+  constructor(code: string, message: string) {
+    super(message)
+    this.code = code
+  }
 }
 
-interface OrderStats {
-  totalOrders: number;
-  pendingOrders: number;
-  completedOrders: number;
-  cancelledOrders: number;
+type Envelope<T> = {
+  data?: T
+  meta?: { pagination?: PaginationMeta }
+  error?: { code?: string; message?: string }
 }
 
-interface RecentOrder {
-  orderId: string;
-  orderNumber: string;
-  date: string;
-  total: number;
-  status: string;
-  paymentStatus?: string;
-  itemsCount: number;
-}
-
-async function customerFetch<T>(path: string): Promise<T> {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+async function request<T>(
+  path: string,
+  method: "GET" | "POST" | "PATCH" = "GET",
+  body?: unknown
+): Promise<{ data: T; pagination?: PaginationMeta }> {
+  const response = await fetch(`${API_BASE_URL}/api/v1${path}`, {
+    method,
     credentials: "include",
     cache: "no-store",
-  });
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => {
+    throw new CustomerApiError(
+      "NETWORK",
+      "Could not reach the server. Please try again."
+    )
+  })
+  const result = (await response.json().catch(() => null)) as Envelope<T> | null
 
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`HTTP ${response.status}: ${text}`);
+  if (!response.ok || result?.data === undefined) {
+    throw new CustomerApiError(
+      result?.error?.code ?? "REQUEST_FAILED",
+      result?.error?.message ?? "Something went wrong. Please try again."
+    )
   }
-
-  const result = (await response.json()) as { data?: T; success?: boolean };
-  if (!result.success || !result.data) {
-    throw new Error("API returned unsuccessful response");
-  }
-  return result.data;
+  return { data: result.data, pagination: result.meta?.pagination }
 }
 
-/** Get order statistics for the current customer */
-export async function getOrderStats(): Promise<OrderStats> {
-  const data = await customerFetch<{
-    totalOrders: number;
-    pendingOrders: number;
-    completedOrders: number;
-    cancelledOrders: number;
-  }>("/api/v1/orders/stats");
-  return data;
-}
+const orderPath = (orderId: string) => `/orders/${encodeURIComponent(orderId)}`
 
-/** Get recent orders for the current customer */
-export async function getRecentOrders(limit = 5): Promise<RecentOrder[]> {
-  const data = await customerFetch<{ orders: RecentOrder[] }>(
-    `/api/v1/orders?limit=${limit}&status=`,
-  );
-  return data.orders;
+export const customerApi = {
+  previewCheckout: async () =>
+    (await request<{ pricing: OrderPricing }>("/checkout/preview", "POST")).data
+      .pricing,
+
+  placeOrder: async (input: {
+    deliveryAddress: DeliveryAddress
+    customerNote: string
+    idempotencyKey: string
+    expectedTotal: number
+  }) =>
+    (
+      await request<CustomerOrder>("/checkout/place-order", "POST", {
+        ...input,
+        paymentMethod: "cod",
+      })
+    ).data,
+
+  listOrders: async (
+    params: { page?: number; pageSize?: number; status?: string } = {}
+  ): Promise<OrderPage> => {
+    const query = new URLSearchParams()
+    for (const [key, value] of Object.entries(params)) {
+      if (value) query.set(key, String(value))
+    }
+    const { data, pagination } = await request<CustomerOrder[]>(
+      `/orders?${query}`
+    )
+    return { orders: data, pagination }
+  },
+
+  getOrder: async (orderId: string) =>
+    (await request<CustomerOrder>(orderPath(orderId))).data,
+
+  cancelOrder: async (orderId: string) =>
+    (await request<CustomerOrder>(`${orderPath(orderId)}/cancel`, "POST")).data,
+
+  getStats: async () => (await request<OrderStats>("/orders/stats")).data,
+
+  getProfile: async () => (await request<CustomerProfile>("/users/me")).data,
+
+  updateProfile: async (input: {
+    name?: string
+    phone?: string
+    deliveryAddress?: DeliveryAddress | null
+  }) => (await request<CustomerProfile>("/users/me", "PATCH", input)).data,
 }

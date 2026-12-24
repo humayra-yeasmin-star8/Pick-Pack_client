@@ -4,6 +4,7 @@ import Link from "next/link"
 import {
   ChevronDownIcon,
   LogOutIcon,
+  PackageIcon,
   ShieldIcon,
   ShoppingCartIcon,
   StoreIcon,
@@ -24,6 +25,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { AuthUser, UserRole } from "@/lib/auth/types"
 import { ROLE_LABEL_BY_ROLE, getInitials } from "@/lib/navigation"
+
+const PROFILE_PATH_BY_ROLE: Record<UserRole, string> = {
+  customer: "/profile",
+  store_manager: "/store-manager/profile",
+  admin: "/admin/profile",
+}
 
 type UserMenuProps = {
   user: AuthUser
@@ -96,6 +103,15 @@ export function UserMenu({ user }: UserMenuProps) {
           </div>
         </DropdownMenuGroup>
         <DropdownMenuSeparator className="my-1.5 bg-brand-border" />
+        {user.role === "customer" && (
+          <DropdownMenuItem
+            render={<Link href="/orders" />}
+            className="min-h-10 cursor-pointer gap-2.5 rounded-xl px-2.5 text-sm font-semibold focus:bg-brand-green-soft focus:text-brand-green"
+          >
+            <PackageIcon aria-hidden="true" />
+            My orders
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           render={<Link href="/cart" />}
           className="min-h-10 cursor-pointer gap-2.5 rounded-xl px-2.5 text-sm font-semibold focus:bg-brand-green-soft focus:text-brand-green"
@@ -109,7 +125,7 @@ export function UserMenu({ user }: UserMenuProps) {
           )}
         </DropdownMenuItem>
         <DropdownMenuItem
-          render={<Link href="/profile" />}
+          render={<Link href={PROFILE_PATH_BY_ROLE[user.role]} />}
           className="min-h-10 cursor-pointer gap-2.5 rounded-xl px-2.5 text-sm font-semibold focus:bg-brand-green-soft focus:text-brand-green"
         >
           <UserRoundIcon aria-hidden="true" />

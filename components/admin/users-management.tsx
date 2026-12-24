@@ -41,29 +41,38 @@ export function UsersManagement({
       q: debouncedSearch,
     });
 
-  const changeStatus = async (
+  const otherRole = role === "customer" ? "store_manager" : "customer";
+  const roleLabel = `Make ${humanize(otherRole).toLowerCase()}`;
+
+  const change = async (
     user: AdminUser,
-    nextStatus: AccountStatus,
+    save: () => Promise<unknown>,
+    result: string,
   ) => {
     setPendingUserId(user.id);
     try {
-      await adminApi.updateUserStatus(user.id, nextStatus);
-      showToast(
-        `${user.name || user.email} is now ${nextStatus === "blocked" ? "blocked" : "active"}.`,
-        "success",
-      );
+      await save();
+      showToast(`${user.name || user.email} is now ${result}.`, "success");
       refresh();
     } catch (cause) {
       showToast(
-        cause instanceof Error
-          ? cause.message
-          : "Could not update the account status.",
+        cause instanceof Error ? cause.message : "Could not update the account.",
         "error",
       );
     } finally {
       setPendingUserId(null);
     }
   };
+
+  const changeStatus = (user: AdminUser, status: AccountStatus) =>
+    change(user, () => adminApi.updateUserStatus(user.id, status), status);
+
+  const changeRole = (user: AdminUser) =>
+    change(
+      user,
+      () => adminApi.updateUserRole(user.id, otherRole),
+      `a ${humanize(otherRole).toLowerCase()}`,
+    );
 
   const columns: Array<DataTableColumn<AdminUser>> = [
     {
@@ -119,24 +128,33 @@ export function UsersManagement({
       key: "actions",
       header: "Management",
       className: "text-right",
-      cell: (user) =>
-        user.status === "blocked" ? (
+      cell: (user) => (
+        <span className="inline-flex flex-wrap justify-end gap-2">
           <ConfirmActionButton
-            label="Reactivate"
-            confirmLabel="Reactivate"
-            tone="success"
+            label={roleLabel}
+            confirmLabel={`${roleLabel}?`}
             disabled={pendingUserId === user.id}
-            onConfirm={() => changeStatus(user, "active")}
+            onConfirm={() => changeRole(user)}
           />
-        ) : (
-          <ConfirmActionButton
-            label="Block account"
-            confirmLabel="Block"
-            tone="danger"
-            disabled={pendingUserId === user.id}
-            onConfirm={() => changeStatus(user, "blocked")}
-          />
-        ),
+          {user.status === "blocked" ? (
+            <ConfirmActionButton
+              label="Reactivate"
+              confirmLabel="Reactivate"
+              tone="success"
+              disabled={pendingUserId === user.id}
+              onConfirm={() => changeStatus(user, "active")}
+            />
+          ) : (
+            <ConfirmActionButton
+              label="Block account"
+              confirmLabel="Block"
+              tone="danger"
+              disabled={pendingUserId === user.id}
+              onConfirm={() => changeStatus(user, "blocked")}
+            />
+          )}
+        </span>
+      ),
     },
   ];
 

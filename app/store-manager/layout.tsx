@@ -1,4 +1,7 @@
+import { RequireAuth } from "@/components/auth/require-auth";
 import { StoreManagerShell } from "@/components/store-manager/store-manager-shell";
+
+const STORE_MANAGER_ROLES = ["store_manager"] as const;
 
 export const metadata = {
   title: "Pick&Pack - Store Manager",
@@ -11,9 +14,8 @@ export default function StoreManagerLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <StoreManagerShell />
-      <main className="ml-64 min-h-screen p-6">{children}</main>
-    </div>
+    <RequireAuth allowedRoles={STORE_MANAGER_ROLES}>
+      <StoreManagerShell>{children}</StoreManagerShell>
+    </RequireAuth>
   );
 }

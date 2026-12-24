@@ -38,6 +38,10 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-console-canvas: #f6f8f5;
+    --color-console-line: #e5eae3;
+    --color-console-muted: #647469;
+    --color-console-soft: #f1f5ef;
     --color-brand-border: var(--brand-border);
     --color-brand-cream: var(--brand-cream);
     --color-brand-green: var(--brand-green);

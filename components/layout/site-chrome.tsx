@@ -6,18 +6,21 @@ import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 
 /**
- * The admin console renders its own shell, so the storefront chrome is hidden
- * on /admin routes. Everything else keeps the public Navbar/Footer.
+ * Role consoles render their own shells, so the storefront chrome is hidden on
+ * /admin and /store-manager routes. Everything else keeps Navbar/Footer.
  */
-function useIsAdminRoute(): boolean {
+function useIsConsoleRoute(): boolean {
   const pathname = usePathname();
-  return pathname?.startsWith("/admin") ?? false;
+  return (
+    (pathname?.startsWith("/admin") ?? false) ||
+    (pathname?.startsWith("/store-manager") ?? false)
+  );
 }
 
 export function SiteHeader() {
-  return useIsAdminRoute() ? null : <Navbar />;
+  return useIsConsoleRoute() ? null : <Navbar />;
 }
 
 export function SiteFooter() {
-  return useIsAdminRoute() ? null : <Footer />;
+  return useIsConsoleRoute() ? null : <Footer />;
 }

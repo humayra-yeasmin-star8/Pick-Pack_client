@@ -37,11 +37,6 @@ export interface ListParams extends Record<string, QueryValue> {
   pageSize?: number;
 }
 
-export interface ApiResult<T> {
-  data: T;
-  pagination?: PaginationMeta;
-}
-
 async function storeManagerFetch<T>(
   path: string,
   init: RequestInit = {},

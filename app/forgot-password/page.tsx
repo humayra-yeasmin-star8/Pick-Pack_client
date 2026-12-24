@@ -7,7 +7,7 @@ export default function ForgotPasswordPage() {
         <p className="text-xs font-bold tracking-[0.2em] text-brand-green uppercase">Password help</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-ink">Forgot password</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Password reset will be connected in a later auth step. For now, please contact support or create a new account.
+          You can&apos;t reset a password online yet. If your account uses Google, choose Continue with Google on the login page. Otherwise, visit Support.
         </p>
         <div className="mt-6 flex flex-col gap-3">
           <Link href="/login" className="inline-flex h-11 items-center justify-center rounded-full bg-brand-green px-5 text-sm font-semibold text-white">

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { Spinner } from "@/components/common/skeletons"
 import { ErrorState } from "@/components/admin/data-states"
 import { RequireAuth } from "@/components/auth/require-auth"
 import {
@@ -79,6 +80,7 @@ function ProfileForm({
         disabled={isSaving}
         className={`mt-5 ${PRIMARY_BUTTON}`}
       >
+        {isSaving ? <Spinner /> : null}
         {isSaving ? "Saving..." : "Save"}
       </button>
     </form>

@@ -26,6 +26,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { ErrorState } from "@/components/admin/data-states"
+import { LoadingScreen } from "@/components/common/skeletons"
 import { groupCartItemsByStore } from "@/lib/cart/cart"
 import { cn } from "@/lib/utils"
 
@@ -35,7 +37,7 @@ type CartDrawerProps = {
 
 export function CartDrawer({ className }: CartDrawerProps) {
   const pathname = usePathname()
-  const { items, itemCount } = useCart()
+  const { items, itemCount, status, reload } = useCart()
   const { user } = useAuth()
 
   // Close the drawer automatically when the route changes without an
@@ -133,7 +135,15 @@ export function CartDrawer({ className }: CartDrawerProps) {
           </SheetClose>
         </SheetHeader>
 
-        {groups.length === 0 ? (
+        {status === "loading" ? (
+          <LoadingScreen label="Loading your cart" />
+        ) : status === "error" ? (
+          <ErrorState
+            message="Could not load your cart."
+            onRetry={reload}
+            className="m-4"
+          />
+        ) : groups.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
             <span
               aria-hidden="true"
@@ -205,7 +215,7 @@ export function CartDrawer({ className }: CartDrawerProps) {
                 nativeButton={false}
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "h-12 w-full justify-center gap-2 rounded-2xl px-4 text-base font-semibold shadow-sm shadow-brand-green/20"
+                  "h-12 w-full justify-center gap-2 px-4 text-base font-semibold shadow-sm shadow-brand-green/20"
                 )}
               >
                 View full cart
@@ -217,7 +227,7 @@ export function CartDrawer({ className }: CartDrawerProps) {
                 nativeButton={false}
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "h-12 w-full justify-center gap-2 rounded-2xl px-4 text-base font-semibold shadow-sm shadow-brand-green/20"
+                  "h-12 w-full justify-center gap-2 px-4 text-base font-semibold shadow-sm shadow-brand-green/20"
                 )}
               >
                 <LogInIcon className="size-5" aria-hidden="true" />

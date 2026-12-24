@@ -24,13 +24,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import type { AuthUser, UserRole } from "@/lib/auth/types"
-import { ROLE_LABEL_BY_ROLE, getInitials } from "@/lib/navigation"
-
-const PROFILE_PATH_BY_ROLE: Record<UserRole, string> = {
-  customer: "/profile",
-  store_manager: "/store-manager/profile",
-  admin: "/admin/profile",
-}
+import {
+  PROFILE_PATH_BY_ROLE,
+  ROLE_LABEL_BY_ROLE,
+  getInitials,
+} from "@/lib/navigation"
 
 type UserMenuProps = {
   user: AuthUser
@@ -104,26 +102,28 @@ export function UserMenu({ user }: UserMenuProps) {
         </DropdownMenuGroup>
         <DropdownMenuSeparator className="my-1.5 bg-brand-border" />
         {user.role === "customer" && (
-          <DropdownMenuItem
-            render={<Link href="/orders" />}
-            className="min-h-10 cursor-pointer gap-2.5 rounded-xl px-2.5 text-sm font-semibold focus:bg-brand-green-soft focus:text-brand-green"
-          >
-            <PackageIcon aria-hidden="true" />
-            My orders
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem
+              render={<Link href="/orders" />}
+              className="min-h-10 cursor-pointer gap-2.5 rounded-xl px-2.5 text-sm font-semibold focus:bg-brand-green-soft focus:text-brand-green"
+            >
+              <PackageIcon aria-hidden="true" />
+              My orders
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              render={<Link href="/cart" />}
+              className="min-h-10 cursor-pointer gap-2.5 rounded-xl px-2.5 text-sm font-semibold focus:bg-brand-green-soft focus:text-brand-green"
+            >
+              <ShoppingCartIcon aria-hidden="true" />
+              Cart
+              {count > 0 && (
+                <span className="ml-auto rounded-full bg-brand-orange-soft px-2 py-0.5 text-[11px] leading-none font-bold text-brand-orange-ink">
+                  {count > 99 ? "99+" : count}
+                </span>
+              )}
+            </DropdownMenuItem>
+          </>
         )}
-        <DropdownMenuItem
-          render={<Link href="/cart" />}
-          className="min-h-10 cursor-pointer gap-2.5 rounded-xl px-2.5 text-sm font-semibold focus:bg-brand-green-soft focus:text-brand-green"
-        >
-          <ShoppingCartIcon aria-hidden="true" />
-          Cart
-          {count > 0 && (
-            <span className="ml-auto rounded-full bg-brand-orange-soft px-2 py-0.5 text-[11px] leading-none font-bold text-brand-orange-ink">
-              {count > 99 ? "99+" : count}
-            </span>
-          )}
-        </DropdownMenuItem>
         <DropdownMenuItem
           render={<Link href={PROFILE_PATH_BY_ROLE[user.role]} />}
           className="min-h-10 cursor-pointer gap-2.5 rounded-xl px-2.5 text-sm font-semibold focus:bg-brand-green-soft focus:text-brand-green"

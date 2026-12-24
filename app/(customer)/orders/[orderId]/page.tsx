@@ -73,9 +73,11 @@ function Progress({ order }: { order: CustomerOrder }) {
 }
 
 function OrderContent({ orderId }: { orderId: string }) {
-  const { data: order, error, reload } = useLoad(orderId, () =>
-    customerApi.getOrder(orderId)
-  )
+  const {
+    data: order,
+    error,
+    reload,
+  } = useLoad(orderId, () => customerApi.getOrder(orderId))
 
   if (error) return <ErrorState message={error} onRetry={reload} />
   if (!order) return <LoadingBlock label="Loading your order" />

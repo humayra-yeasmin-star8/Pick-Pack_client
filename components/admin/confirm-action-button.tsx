@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CheckIcon, XIcon } from "lucide-react";
 
+import { Spinner } from "@/components/common/skeletons";
 import { cn } from "@/lib/utils";
 
 type ConfirmActionButtonProps = {
@@ -76,7 +77,7 @@ export function ConfirmActionButton({
           TONE_CLASSES[tone],
         )}
       >
-        <CheckIcon className="size-3.5" />
+        {isBusy ? <Spinner className="size-3.5" /> : <CheckIcon className="size-3.5" />}
         {isBusy ? "Working…" : confirmLabel}
       </button>
       <button

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { SaveIcon, ShieldCheckIcon, UserRoundIcon } from "lucide-react";
 
+import { Spinner } from "@/components/common/skeletons";
 import { ErrorState, LoadingState } from "@/components/admin/data-states";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -231,7 +232,7 @@ export default function AdminProfilePage() {
                 disabled={!isDirty || isSaving}
                 className="inline-flex items-center gap-1.5 rounded-full bg-brand-green px-4 py-2 text-xs font-bold text-white transition hover:bg-brand-green/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <SaveIcon className="size-3.5" />
+                {isSaving ? <Spinner className="size-3.5" /> : <SaveIcon className="size-3.5" />}
                 {isSaving ? "Saving…" : "Save changes"}
               </button>
             </div>

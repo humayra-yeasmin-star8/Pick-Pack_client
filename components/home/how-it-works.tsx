@@ -13,7 +13,7 @@ const steps = [
     icon: ClipboardListIcon,
     title: "Place your order",
     description:
-      "Review your cart, confirm your details, and pay securely with Cash on Delivery or SSLCommerz in BDT.",
+      "Review your cart, confirm your details, and pay in cash when it arrives.",
   },
   {
     id: "delivery",

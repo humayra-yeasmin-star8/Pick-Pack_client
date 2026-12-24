@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { Spinner } from "@/components/common/skeletons";
 import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
 import { DataTable, type DataTableColumn } from "@/components/admin/data-table";
 import { PageHeader } from "@/components/admin/page-header";
@@ -88,8 +89,9 @@ function CategoryForm({
           <button
             type="submit"
             disabled={isSaving}
-            className="h-11 rounded-full bg-brand-green px-5 text-sm font-semibold text-white transition hover:bg-brand-green-dark disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-green px-5 text-sm font-semibold text-white transition hover:bg-brand-green-dark disabled:opacity-60"
           >
+            {isSaving ? <Spinner /> : null}
             {isSaving ? "Saving..." : category ? "Save" : "Add"}
           </button>
           {category ? (

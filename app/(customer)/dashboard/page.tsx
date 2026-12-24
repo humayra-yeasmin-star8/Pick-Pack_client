@@ -88,7 +88,7 @@ function Overview({ stats }: { stats: OrderStats }) {
         />
         <StatCard
           label="In progress"
-          value={formatNumber(stats.pendingOrders + stats.activeOrders)}
+          value={formatNumber(stats.activeOrders)}
           icon={ShoppingBagIcon}
           tone="orange"
         />
@@ -100,7 +100,7 @@ function Overview({ stats }: { stats: OrderStats }) {
         />
         <StatCard
           label="Total spent"
-          value={`৳${formatNumber(stats.totalSpent)}`}
+          value={formatBdt(stats.totalSpent)}
           icon={ShoppingBagIcon}
           tone="cream"
         />
@@ -112,7 +112,7 @@ function Overview({ stats }: { stats: OrderStats }) {
             Spending by month
           </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            The last six months, without cancelled orders
+            Paid orders in the last six months
           </p>
           <BarChart
             ariaLabel="Spending in each of the last six months"
@@ -120,7 +120,7 @@ function Overview({ stats }: { stats: OrderStats }) {
             data={stats.monthly.map((month) => ({
               label: month.label,
               value: month.spent,
-              hint: `${month.label}: ${formatBdt(month.spent)}, ${month.orders} order${month.orders === 1 ? "" : "s"}`,
+              hint: `${month.label}: ${formatBdt(month.spent)}, ${month.orders} paid order${month.orders === 1 ? "" : "s"}`,
             }))}
             formatValue={formatBdt}
           />

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { EyeIcon, EyeOffIcon, LogInIcon } from "lucide-react";
 
+import { Spinner } from "@/components/common/skeletons";
 import { useToast } from "@/components/ui/toast";
 import {
   authClient,
@@ -210,7 +211,7 @@ export function LoginForm() {
           disabled={isSubmitting}
           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-green px-5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-green-dark disabled:translate-y-0 disabled:opacity-70"
         >
-          <LogInIcon className="size-4" aria-hidden="true" />
+          {isSubmitting ? <Spinner /> : <LogInIcon className="size-4" aria-hidden="true" />}
           {isSubmitting ? "Logging in..." : "Login"}
         </button>
       </form>

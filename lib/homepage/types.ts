@@ -42,15 +42,12 @@ export type HomepageProduct = {
 export type HomepageStore = {
   id: string;
   name: string;
-  slug: string;
+  description: string;
+  location: string;
+  /** Empty when the store has no logo. */
   logoUrl: string;
   coverImageUrl: string;
-  location: string;
-  rating: number;
-  reviewCount: number;
-  deliveryTime: string;
-  tags: string[];
-  isFeatured: boolean;
+  productCount: number;
 };
 
 export type HomepageTrustItem = {

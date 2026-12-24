@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { BanknoteIcon, CreditCardIcon, MapPinIcon } from "lucide-react"
+import { BanknoteIcon, MapPinIcon } from "lucide-react"
 
 import { BackToTop } from "@/components/layout/back-to-top"
 import { NavbarBrand } from "@/components/layout/navbar-brand"
@@ -12,13 +12,11 @@ import {
 import { FOOTER_SECTIONS, SOCIAL_LINKS } from "@/lib/navigation"
 
 /**
- * Payment methods confirmed in MVP docs (BR-009, FR-011): Cash on Delivery
- * and SSLCommerz. Card/mobile-banking brands are intentionally not listed
- * until the SSLCommerz configuration confirms them.
+ * Only what checkout accepts today. Add SSLCommerz (BR-009, FR-011) here once
+ * online payment is built.
  */
 const PAYMENT_METHODS = [
   { label: "Cash on Delivery", icon: BanknoteIcon },
-  { label: "SSLCommerz", icon: CreditCardIcon },
 ] as const
 
 const SOCIAL_ICONS = {

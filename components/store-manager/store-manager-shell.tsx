@@ -147,36 +147,6 @@ function SidebarContent({
                     collapsed ? "justify-center size-10" : "gap-3 px-3 py-2.5",
                   );
 
-                  if (item.soon) {
-                    return (
-                      <li key={item.href}>
-                        <span
-                          aria-label={`${item.label} (coming soon)`}
-                          title={`${item.label} — coming soon`}
-                          className={cn(
-                            sharedClass,
-                            "cursor-not-allowed text-[#9aa69c]",
-                          )}
-                        >
-                          <item.icon
-                            aria-hidden="true"
-                            className="size-4.5 shrink-0"
-                          />
-                          {!collapsed ? (
-                            <>
-                              <span className="min-w-0 flex-1 truncate">
-                                {item.label}
-                              </span>
-                              <span className="rounded-full bg-console-soft px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-console-muted uppercase">
-                                Soon
-                              </span>
-                            </>
-                          ) : null}
-                        </span>
-                      </li>
-                    );
-                  }
-
                   return (
                     <li key={item.href}>
                       <Link
@@ -473,7 +443,7 @@ export function StoreManagerShell({ children }: { children: React.ReactNode }) {
                   </div>
                 </div>
                 <DropdownMenuSeparator className="my-1 bg-console-line" />
-                {STORE_MANAGER_NAV_ITEMS.filter((item) => !item.soon).map(
+                {STORE_MANAGER_NAV_ITEMS.map(
                   (item) => (
                     <DropdownMenuItem
                       key={item.href}

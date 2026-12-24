@@ -30,7 +30,7 @@ const RANGE_OPTIONS: Array<{ value: SalesRange; label: string }> = [
 ];
 
 function compactBdt(value: number): string {
-  return `৳${formatCompactNumber(value)}`;
+  return `BDT ${formatCompactNumber(value)}`;
 }
 
 export function SalesOverview({

@@ -235,7 +235,7 @@ export default function AdminDashboardPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <article className="rounded-2xl border border-brand-border bg-white p-5 shadow-[0_1px_2px_rgba(20,38,28,0.04)]">
+        <article className="min-w-0 rounded-2xl border border-brand-border bg-white p-5 shadow-[0_1px_2px_rgba(20,38,28,0.04)]">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="text-sm font-extrabold tracking-tight text-brand-ink">
@@ -262,7 +262,7 @@ export default function AdminDashboardPage() {
           />
         </article>
 
-        <article className="rounded-2xl border border-brand-border bg-white p-5 shadow-[0_1px_2px_rgba(20,38,28,0.04)]">
+        <article className="min-w-0 rounded-2xl border border-brand-border bg-white p-5 shadow-[0_1px_2px_rgba(20,38,28,0.04)]">
           <h2 className="text-sm font-extrabold tracking-tight text-brand-ink">
             Orders by status
           </h2>

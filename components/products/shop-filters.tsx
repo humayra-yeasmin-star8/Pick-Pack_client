@@ -21,8 +21,22 @@ export const SORT_OPTIONS = [
     sortBy: "price",
     sortOrder: "desc",
   },
+  {
+    value: "rating",
+    label: "Top rated",
+    sortBy: "rating",
+    sortOrder: "desc",
+  },
   { value: "name", label: "Name: A to Z", sortBy: "name", sortOrder: "asc" },
 ] as const
+
+/** Only offered while searching, where it is the default. */
+export const BEST_MATCH = {
+  value: "best-match",
+  label: "Best match",
+  sortBy: undefined,
+  sortOrder: undefined,
+} as const
 
 type FilterValues = {
   minPrice: string
@@ -32,6 +46,7 @@ type FilterValues = {
 }
 
 type ShopFiltersProps = FilterValues & {
+  searching: boolean
   /** Receives only what changed; an empty string clears that filter. */
   onChange: (next: Record<string, string>) => void
 }
@@ -44,8 +59,10 @@ export function ShopFilters({
   maxPrice,
   inStock,
   sort,
+  searching,
   onChange,
 }: ShopFiltersProps) {
+  const sortOptions = searching ? [BEST_MATCH, ...SORT_OPTIONS] : SORT_OPTIONS
   const [error, setError] = React.useState<string | null>(null)
 
   function applyPrice(event: React.FormEvent<HTMLFormElement>) {
@@ -70,7 +87,7 @@ export function ShopFilters({
         className="flex flex-wrap items-end gap-2"
       >
         <label className="text-xs font-semibold text-brand-ink">
-          <span className="mb-1.5 block">Min price (৳)</span>
+          <span className="mb-1.5 block">Min price (BDT)</span>
           <input
             name="minPrice"
             type="number"
@@ -82,7 +99,7 @@ export function ShopFilters({
           />
         </label>
         <label className="text-xs font-semibold text-brand-ink">
-          <span className="mb-1.5 block">Max price (৳)</span>
+          <span className="mb-1.5 block">Max price (BDT)</span>
           <input
             name="maxPrice"
             type="number"
@@ -120,7 +137,7 @@ export function ShopFilters({
           onChange={(event) => onChange({ sort: event.target.value })}
           className={FIELD_CLASS}
         >
-          {SORT_OPTIONS.map((option) => (
+          {sortOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>

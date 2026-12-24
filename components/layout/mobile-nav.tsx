@@ -30,6 +30,7 @@ import type { AuthUser } from "@/lib/auth/types"
 import {
   COLLECTIONS,
   NAV_ITEMS,
+  PROFILE_PATH_BY_ROLE,
   getInitials,
   isNavItemActive,
   isRouteActive,
@@ -198,30 +199,32 @@ export function MobileNav({
                 Dashboard
               </SheetClose>
 
-              <SheetClose
-                render={<Link href="/cart" />}
-                nativeButton={false}
-                aria-current={
-                  isRouteActive(pathname, "/cart") ? "page" : undefined
-                }
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "h-12 w-full justify-start gap-3 rounded-2xl border-brand-border bg-card px-4 text-base font-semibold text-brand-ink hover:bg-brand-green-soft hover:text-brand-green",
-                  isRouteActive(pathname, "/cart") &&
-                    "border-brand-green/40 bg-brand-green-soft text-brand-green"
-                )}
-              >
-                <ShoppingCartIcon className="size-5" aria-hidden="true" />
-                Cart
-                {count > 0 && (
-                  <span className="ml-auto rounded-full bg-brand-orange-soft px-2.5 py-1 text-xs leading-none font-bold text-brand-orange-ink">
-                    {count > 99 ? "99+" : count}
-                  </span>
-                )}
-              </SheetClose>
+              {user.role === "customer" && (
+                <SheetClose
+                  render={<Link href="/cart" />}
+                  nativeButton={false}
+                  aria-current={
+                    isRouteActive(pathname, "/cart") ? "page" : undefined
+                  }
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    "h-12 w-full justify-start gap-3 rounded-2xl border-brand-border bg-card px-4 text-base font-semibold text-brand-ink hover:bg-brand-green-soft hover:text-brand-green",
+                    isRouteActive(pathname, "/cart") &&
+                      "border-brand-green/40 bg-brand-green-soft text-brand-green"
+                  )}
+                >
+                  <ShoppingCartIcon className="size-5" aria-hidden="true" />
+                  Cart
+                  {count > 0 && (
+                    <span className="ml-auto rounded-full bg-brand-orange-soft px-2.5 py-1 text-xs leading-none font-bold text-brand-orange-ink">
+                      {count > 99 ? "99+" : count}
+                    </span>
+                  )}
+                </SheetClose>
+              )}
 
               <SheetClose
-                render={<Link href="/profile" />}
+                render={<Link href={PROFILE_PATH_BY_ROLE[user.role]} />}
                 nativeButton={false}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),

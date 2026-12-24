@@ -10,11 +10,6 @@ import { fetchActiveDiscounts, type SaleMessage } from "@/lib/discounts"
 import { UTILITY_NAV_ITEMS, isNavItemActive } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
 
-const BREAKPOINT_VISIBILITY = {
-  sm: "hidden sm:inline-flex",
-  md: "hidden md:inline-flex",
-} as const
-
 export function UtilityBar() {
   const pathname = usePathname()
   const [saleMessages, setSaleMessages] = React.useState<
@@ -56,25 +51,14 @@ export function UtilityBar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "items-center gap-1.5 rounded-full text-xs font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow-neon/80",
-                  item.minBreakpoint
-                    ? BREAKPOINT_VISIBILITY[item.minBreakpoint]
-                    : "inline-flex",
+                  "inline-flex items-center gap-1.5 rounded-full text-xs font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow-neon/80",
                   active
                     ? "text-brand-yellow-neon"
                     : "text-white/85 hover:text-white"
                 )}
               >
                 {Icon && (
-                  <Icon
-                    aria-hidden="true"
-                    className={cn(
-                      "size-3.5 shrink-0",
-                      item.href === "/ai-assistant" && !active
-                        ? "text-brand-yellow-neon"
-                        : undefined
-                    )}
-                  />
+                  <Icon aria-hidden="true" className="size-3.5 shrink-0" />
                 )}
                 {item.label}
               </Link>

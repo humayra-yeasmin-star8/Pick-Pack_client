@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import * as React from "react"
 import { BanknoteIcon } from "lucide-react"
 
+import { Spinner } from "@/components/common/skeletons"
 import { ErrorState } from "@/components/admin/data-states"
 import { RequireAuth } from "@/components/auth/require-auth"
 import {
@@ -196,6 +197,7 @@ function CheckoutContent() {
           disabled={!preview.data || isPlacing}
           className={`mt-5 w-full ${PRIMARY_BUTTON}`}
         >
+          {isPlacing ? <Spinner /> : null}
           {isPlacing ? "Placing order..." : "Place order"}
         </button>
         <Link

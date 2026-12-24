@@ -1,10 +1,7 @@
 import {
-  BarChart3Icon,
-  BoxesIcon,
   CircleUserIcon,
   LayoutDashboardIcon,
   PackageIcon,
-  Settings2Icon,
   ShoppingCartIcon,
   StoreIcon,
   type LucideIcon,
@@ -18,8 +15,6 @@ export type StoreManagerNavItem = {
   subtitle: string;
   icon: LucideIcon;
   group: StoreManagerNavGroup;
-  /** Listed in navigation while its destination is built in a later phase. */
-  soon?: boolean;
 };
 
 export const STORE_MANAGER_NAV_GROUPS: readonly StoreManagerNavGroup[] = [
@@ -51,35 +46,11 @@ export const STORE_MANAGER_NAV_ITEMS: readonly StoreManagerNavItem[] = [
     group: "Operations",
   },
   {
-    label: "Inventory",
-    href: "/store-manager/inventory",
-    subtitle: "Track stock levels and restock alerts.",
-    icon: BoxesIcon,
-    group: "Operations",
-    soon: true,
-  },
-  {
     label: "Orders",
     href: "/store-manager/orders",
     subtitle: "Review customer orders and update their status.",
     icon: ShoppingCartIcon,
     group: "Operations",
-  },
-  {
-    label: "Sales / Analytics",
-    href: "/store-manager/analytics",
-    subtitle: "Sales performance and order trends.",
-    icon: BarChart3Icon,
-    group: "Operations",
-    soon: true,
-  },
-  {
-    label: "Store Settings",
-    href: "/store-manager/settings",
-    subtitle: "Configure store preferences and policies.",
-    icon: Settings2Icon,
-    group: "Account",
-    soon: true,
   },
   {
     label: "Profile",

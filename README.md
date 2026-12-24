@@ -1,21 +1,90 @@
-# Next.js template
+# Pick&Pack (website)
 
-This is a Next.js template with shadcn/ui.
+Pick&Pack is an online grocery marketplace for Bangladesh. Customers buy fresh groceries from approved local stores, store managers run their own store, and admins look after the whole platform. Prices are in BDT.
 
-## Adding components
+- **Live site:** _add after deployment_
+- **API repository:** https://github.com/humayra-yeasmin-star8/Pick-Pack_server
 
-To add components to your app, run the following command:
+## Purpose
 
-```bash
-npx shadcn@latest add button
-```
+Small grocery stores rarely have their own online shop. Pick&Pack gives them one shared place to sell, and gives customers one place to find products, order them and follow the delivery.
 
-This will place the ui components in the `components` directory.
+## Features
 
-## Using components
+**Everyone**
+- Home page with featured products, deals, stores and collections
+- Shop with search, category and price filters, sorting and pages
+- Store directory, collections and a support page
+- Works on phones, tablets and computers
 
-To use the components in your app, import them as follows:
+**Customers**
+- Register and log in with email or Google
+- Cart that holds one store's products at a time
+- Checkout with a delivery address and Cash on Delivery
+- Order history with step-by-step progress
+- Dashboard with charts, and a profile with a saved address
 
-```tsx
-import { Button } from "@/components/ui/button";
-```
+**Store managers**
+- Register a store and wait for admin approval
+- Add, edit and remove products, with photo upload
+- Move orders from confirmed to delivered
+- Dashboard with sales, stock and recent orders
+
+**Admins**
+- Approve or reject stores
+- Turn products on or off
+- Manage categories, customers and store managers
+- See all orders, transactions and revenue
+
+## Packages
+
+| Package | Used for |
+|---|---|
+| `next`, `react`, `react-dom` | Website framework |
+| `typescript` | Type checking |
+| `tailwindcss`, `tw-animate-css` | Styling |
+| `shadcn`, `@base-ui/react` | Base for menus, side panels and buttons |
+| `class-variance-authority`, `cn` | Combining style classes |
+| `better-auth` | Login and sessions |
+| `framer-motion` | Animations |
+| `lucide-react` | Icons |
+
+## Run it on your computer
+
+You need Node.js 20.9 or newer, and the API running first.
+
+1. Install the packages:
+
+   ```bash
+   npm install
+   ```
+
+2. Create a `.env` file:
+
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:5000
+   ```
+
+3. Start the site and open http://localhost:3000:
+
+   ```bash
+   npm run dev
+   ```
+
+### Settings
+
+| Name | Needed | What it is |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Yes | Address of the API, without a slash at the end |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | No | Shown on the Support page |
+| `NEXT_PUBLIC_SOCIAL_FACEBOOK_URL`, `..._INSTAGRAM_URL`, `..._YOUTUBE_URL`, `..._X_URL` | No | Footer links |
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the site for development |
+| `npm run build` | Makes the production build |
+| `npm start` | Runs the production build |
+| `npm run typecheck` | Checks types |
+| `npm run lint` | Checks code style |

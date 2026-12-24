@@ -3,7 +3,6 @@ import {
   LayoutGridIcon,
   LifeBuoyIcon,
   ShoppingBasketIcon,
-  SparklesIcon,
   StoreIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -31,8 +30,6 @@ export type UtilityNavItem = {
   href: string
   icon?: LucideIcon
   exact?: boolean
-  /** Hide the link below this breakpoint to keep the utility bar compact. */
-  minBreakpoint?: "sm" | "md"
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -46,53 +43,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
 ]
 
-/**
- * Collection links shown in the desktop Collections dropdown and the mobile
- * drawer. Destinations use the shop route query until catalog collection
- * pages are finalized.
- */
+/** Themes the shop knows how to filter (see COLLECTION_FILTERS there). */
 export const COLLECTIONS: readonly CollectionItem[] = [
-  {
-    slug: "best-sellers",
-    label: "Best Sellers",
-    href: "/shop?collection=best-sellers",
-  },
-  {
-    slug: "freshly-picked",
-    label: "Freshly Picked",
-    href: "/shop?collection=freshly-picked",
-  },
-  {
-    slug: "daily-essentials",
-    label: "Daily Essentials",
-    href: "/shop?collection=daily-essentials",
-  },
-  {
-    slug: "budget-friendly",
-    label: "Budget Friendly",
-    href: "/shop?collection=budget-friendly",
-  },
-  {
-    slug: "healthy-choices",
-    label: "Healthy Choices",
-    href: "/shop?collection=healthy-choices",
-  },
-  {
-    slug: "new-arrivals",
-    label: "New Arrivals",
-    href: "/shop?collection=new-arrivals",
-  },
-  {
-    slug: "special-offers",
-    label: "Special Offers",
-    href: "/shop?collection=special-offers",
-  },
-  {
-    slug: "seasonal-favorites",
-    label: "Seasonal Favorites",
-    href: "/shop?collection=seasonal-favorites",
-  },
-]
+  { slug: "top-rated", label: "Top Rated" },
+  { slug: "new-arrivals", label: "New Arrivals" },
+  { slug: "special-offers", label: "Special Offers" },
+  { slug: "freshly-picked", label: "Freshly Picked" },
+  { slug: "daily-essentials", label: "Daily Essentials" },
+  { slug: "budget-friendly", label: "Budget Friendly" },
+].map((item) => ({ ...item, href: `/shop?collection=${item.slug}` }))
 
 export type FooterLinkItem = {
   label: string
@@ -120,13 +79,14 @@ export const FOOTER_SECTIONS: readonly FooterSection[] = [
     links: [
       { label: "Shop", href: "/shop" },
       { label: "Categories", href: "/collections" },
-      { label: "Best Sellers", href: collectionHref("best-sellers") },
+      { label: "Top Rated", href: collectionHref("top-rated") },
       { label: "New Arrivals", href: collectionHref("new-arrivals") },
     ],
   },
   {
     title: "Company",
     links: [
+      { label: "Our Stores", href: "/stores" },
       { label: "Contact Us", href: "/support" },
       { label: "Become a Store Manager", href: "/register" },
     ],
@@ -136,11 +96,15 @@ export const FOOTER_SECTIONS: readonly FooterSection[] = [
     links: [
       { label: "My Account", href: "/profile" },
       { label: "Orders", href: "/orders" },
-      { label: "Delivery Information", href: "/support" },
-      { label: "FAQs", href: "/support" },
+      { label: "Delivery Information", href: "/support#delivery" },
+      { label: "FAQs", href: "/support#ordering" },
     ],
   },
 ]
+
+/** Optional; the Support page shows it when set. */
+export const SUPPORT_EMAIL =
+  process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || null
 
 export type SocialPlatform = "facebook" | "instagram" | "youtube" | "x"
 
@@ -185,19 +149,10 @@ export const SOCIAL_LINKS: readonly SocialLinkItem[] = [
   },
 ]
 
-/**
- * Top utility bar links. AI Assistant lives here instead of the primary
- * navigation so it stays one click away on every breakpoint.
- */
+/** Top utility bar links. */
 export const UTILITY_NAV_ITEMS: readonly UtilityNavItem[] = [
   { label: "Support", href: "/support", icon: LifeBuoyIcon },
-  {
-    label: "Find A Store",
-    href: "/stores",
-    icon: StoreIcon,
-    minBreakpoint: "sm",
-  },
-  { label: "AI Assistant", href: "/ai-assistant", icon: SparklesIcon },
+  { label: "Find A Store", href: "/stores", icon: StoreIcon },
 ]
 
 /**
@@ -209,6 +164,12 @@ export const DASHBOARD_PATH_BY_ROLE: Record<UserRole, string> = {
   customer: "/dashboard",
   store_manager: "/store-manager/dashboard",
   admin: "/admin/dashboard",
+}
+
+export const PROFILE_PATH_BY_ROLE: Record<UserRole, string> = {
+  customer: "/profile",
+  store_manager: "/store-manager/profile",
+  admin: "/admin/profile",
 }
 
 export const ROLE_LABEL_BY_ROLE: Record<UserRole, string> = {

@@ -11,8 +11,11 @@ import {
   StoreIcon,
 } from "lucide-react"
 
+import { ErrorState } from "@/components/admin/data-states"
 import { RequireAuth } from "@/components/auth/require-auth"
 import { AddToCartButton } from "@/components/cart/add-to-cart-button"
+import { ProductDetailsSkeleton } from "@/components/common/skeletons"
+import { EmptyBlock } from "@/components/customer/page-shell"
 import { ProductImage } from "@/components/products/product-image"
 import { formatBdt } from "@/lib/cart/cart"
 import { CatalogApiError, fetchProduct } from "@/lib/catalog/api"
@@ -140,12 +143,13 @@ function ProductInfo({ product }: { product: CatalogProduct }) {
   )
 }
 
-type LoadResult = { id: string; product?: CatalogProduct; error?: string }
+type LoadResult = { id: string; product?: CatalogProduct; failed?: boolean }
 
 function ProductDetails() {
   const { productId } = useParams<{ productId: string }>()
   const id = decodeURIComponent(productId)
   const [result, setResult] = React.useState<LoadResult | null>(null)
+  const [reloadToken, setReloadToken] = React.useState(0)
 
   React.useEffect(() => {
     let active = true
@@ -155,16 +159,13 @@ function ProductDetails() {
         active &&
         setResult({
           id,
-          error:
-            error instanceof CatalogApiError && error.status === 404
-              ? "This product is not available."
-              : "Could not load this product. Please refresh the page.",
+          failed: !(error instanceof CatalogApiError && error.status === 404),
         })
     )
     return () => {
       active = false
     }
-  }, [id])
+  }, [id, reloadToken])
 
   const current = result?.id === id ? result : null
 
@@ -179,17 +180,23 @@ function ProductDetails() {
           Back to shop
         </Link>
         {!current ? (
-          <div
-            aria-busy="true"
-            aria-label="Loading product"
-            className="h-96 animate-pulse rounded-3xl bg-brand-border/40"
+          <ProductDetailsSkeleton />
+        ) : current.failed ? (
+          <ErrorState
+            message="Could not load this product."
+            onRetry={() => {
+              setResult(null)
+              setReloadToken((token) => token + 1)
+            }}
           />
         ) : current.product ? (
           <ProductInfo key={id} product={current.product} />
         ) : (
-          <p className="rounded-2xl border border-dashed border-brand-border bg-white px-6 py-14 text-center font-semibold text-brand-ink">
-            {current.error}
-          </p>
+          <EmptyBlock
+            message="This product is not available"
+            description="It may have been removed, or its store may be closed."
+            actionLabel="Browse the shop"
+          />
         )}
       </div>
     </div>

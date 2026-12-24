@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ImagePlusIcon } from "lucide-react";
 
+import { Spinner } from "@/components/common/skeletons";
 import { ProductImage } from "@/components/products/product-image";
 import { storeManagerApi } from "@/lib/store-manager/api";
 import type { ProductCategory, ProductInput, StoreManagerProduct } from "@/lib/store-manager/api";
@@ -113,8 +114,9 @@ function PhotoField({
               type="button"
               disabled={isUploading}
               onClick={() => inputRef.current?.click()}
-              className="rounded-full border border-console-line bg-white px-4 py-2 text-xs font-bold text-brand-ink transition hover:border-brand-green/40 hover:bg-brand-green-soft/50 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full border border-console-line bg-white px-4 py-2 text-xs font-bold text-brand-ink transition hover:border-brand-green/40 hover:bg-brand-green-soft/50 disabled:opacity-60"
             >
+              {isUploading ? <Spinner className="size-3.5" /> : null}
               {isUploading ? "Uploading..." : imageUrl ? "Change photo" : "Upload photo"}
             </button>
             {imageUrl && !isUploading ? (
@@ -299,8 +301,9 @@ export function ProductForm({
         <button
           type="submit"
           disabled={isSaving || isUploading}
-          className="rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-green-dark disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-green-dark disabled:opacity-60"
         >
+          {isSaving ? <Spinner /> : null}
           {isSaving ? "Saving..." : product ? "Save changes" : "Add product"}
         </button>
         <button

@@ -52,8 +52,9 @@ export type OrderStats = {
   activeOrders: number
   completedOrders: number
   cancelledOrders: number
+  /** Paid orders only. */
   totalSpent: number
-  /** The last six months, oldest first. Cancelled orders are left out. */
+  /** The last six months, oldest first. Only paid orders count. */
   monthly: Array<{
     month: string
     label: string

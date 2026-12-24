@@ -9,7 +9,7 @@
 
 const DEFAULT_API_URL = "http://localhost:5000";
 
-type ApiEnvelope<T> = { data?: unknown };
+type ApiEnvelope = { data?: unknown };
 
 function getApiBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "");
@@ -26,7 +26,7 @@ async function fetchHomepageSection<T>(
 
     if (!response.ok) return [];
 
-    const result = (await response.json()) as ApiEnvelope<T[]>;
+    const result = (await response.json()) as ApiEnvelope;
     if (!Array.isArray(result.data)) return [];
 
     return result.data.filter(guard);

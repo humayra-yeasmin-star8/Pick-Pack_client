@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { Spinner } from "@/components/common/skeletons";
 import { useToast } from "@/components/ui/toast";
 import { useStoreManager } from "@/lib/store-manager/useStoreManager";
 
@@ -89,8 +90,9 @@ export function StoreSetupForm({ onCreated }: { onCreated: () => void }) {
       <button
         type="submit"
         disabled={submitting}
-        className="mt-5 inline-flex items-center rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-green-dark disabled:opacity-60"
+        className="mt-5 inline-flex items-center gap-2 rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-green-dark disabled:opacity-60"
       >
+        {submitting ? <Spinner /> : null}
         {submitting ? "Creating store..." : "Create store"}
       </button>
     </form>

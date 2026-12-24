@@ -3,6 +3,7 @@
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+import { LoadingScreen } from "@/components/common/skeletons";
 import { useAuth } from "@/components/providers/auth-provider";
 import type { UserRole } from "@/lib/auth/types";
 import { DASHBOARD_PATH_BY_ROLE } from "@/lib/navigation";
@@ -47,15 +48,7 @@ export function RequireAuth({ children, allowedRoles }: RequireAuthProps) {
 
   if (isPending || !user || !roleAllowed) {
     return (
-      <section
-        aria-busy="true"
-        aria-live="polite"
-        className="mx-auto flex w-full max-w-3xl flex-1 items-center px-4 py-16 sm:px-6 lg:px-8"
-      >
-        <p className="text-sm text-muted-foreground">
-          {isPending ? "Checking your session..." : "Redirecting..."}
-        </p>
-      </section>
+      <LoadingScreen label={isPending ? "Checking your session..." : "Redirecting..."} />
     );
   }
 

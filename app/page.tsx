@@ -1,21 +1,21 @@
-﻿import type { Metadata } from "next";
-import { getHomepageData } from "@/lib/homepage/api";
-import { HeroSection } from "@/components/home/hero-section";
-import { HowItWorks } from "@/components/home/how-it-works";
-import { ShopByCollection } from "@/components/home/shop-by-collection";
-import { ProductSection } from "@/components/home/product-section";
-import { ShopByStore } from "@/components/home/shop-by-store";
-import { WhyPickPack } from "@/components/home/why-pick-pack";
-import { Reveal } from "@/components/motion/reveal";
+﻿import type { Metadata } from "next"
+import { getHomepageData } from "@/lib/homepage/api"
+import { HeroSection } from "@/components/home/hero-section"
+import { HowItWorks } from "@/components/home/how-it-works"
+import { ShopByCollection } from "@/components/home/shop-by-collection"
+import { ProductSection } from "@/components/home/product-section"
+import { ShopByStore } from "@/components/home/shop-by-store"
+import { WhyPickPack } from "@/components/home/why-pick-pack"
+import { Reveal } from "@/components/motion/reveal"
 
 export const metadata: Metadata = {
   title: "PickAndPack | Fresh groceries, picked & packed",
   description:
     "Shop fresh groceries from trusted local stores across Bangladesh. Picked with care, packed for your day.",
-};
+}
 
 export default async function HomePage() {
-  const data = await getHomepageData();
+  const data = await getHomepageData()
 
   return (
     <div className="flex flex-col">
@@ -34,9 +34,9 @@ export default async function HomePage() {
           id="popular-products"
           eyebrow="Customer favorites"
           title="Popular Products"
-          description="Best-selling picks loved by shoppers across our stores."
+          description="Well-rated picks from across our stores."
           products={data.popularProducts}
-          viewAllHref="/shop?collection=best-sellers"
+          viewAllHref="/shop?collection=top-rated"
           variant="default"
         />
       </Reveal>
@@ -85,5 +85,5 @@ export default async function HomePage() {
         <WhyPickPack items={data.whyPickPack} />
       </Reveal>
     </div>
-  );
+  )
 }

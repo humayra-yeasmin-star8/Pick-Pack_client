@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
 import { ShoppingBasketIcon } from "lucide-react"
 
+import { Spinner } from "@/components/common/skeletons"
 import { useAuth } from "@/components/providers/auth-provider"
 import { useCart } from "@/components/providers/cart-provider"
 import { Button } from "@/components/ui/button"
@@ -55,7 +56,11 @@ export function AddToCartButton({
       aria-label={`Add ${product.name} to cart`}
       className={className}
     >
-      <ShoppingBasketIcon className="size-4" aria-hidden="true" />
+      {isAdding ? (
+        <Spinner />
+      ) : (
+        <ShoppingBasketIcon className="size-4" aria-hidden="true" />
+      )}
       {!product.inStock ? "Out of stock" : isAdding ? "Adding..." : label}
     </Button>
   )

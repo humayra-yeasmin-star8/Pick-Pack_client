@@ -64,7 +64,7 @@ export function Navbar() {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-all duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 xl:px-4",
+                      "inline-flex h-10 items-center gap-2 rounded-full px-2.5 text-sm font-semibold whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 xl:px-4",
                       active
                         ? "bg-brand-green-dark text-white shadow-sm"
                         : "text-brand-ink/80 hover:bg-brand-yellow-neon/35 hover:text-brand-ink"

@@ -1,3 +1,4 @@
+import { fetchFromServer } from "@/lib/fetch";
 import type {
   CatalogCollection,
   CatalogPagination,
@@ -24,7 +25,7 @@ type Envelope<T> = {
 };
 
 async function fetchCatalog<T>(path: string): Promise<Envelope<T>> {
-  const response = await fetch(`${API_BASE_URL}/api/v1${path}`, { cache: "no-store" });
+  const response = await fetchFromServer(`${API_BASE_URL}/api/v1${path}`, { cache: "no-store" });
   const body = (await response.json().catch(() => null)) as Envelope<T> | null;
   if (!response.ok || !body) {
     throw new CatalogApiError(

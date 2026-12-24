@@ -1,3 +1,4 @@
+import { fetchFromServer } from "@/lib/fetch"
 import type { Cart } from "@/lib/cart/types"
 
 const API_BASE_URL = (
@@ -10,7 +11,7 @@ async function cartRequest(
   method: "GET" | "POST" | "PATCH" | "DELETE",
   body?: unknown
 ): Promise<Cart> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/cart${path}`, {
+  const response = await fetchFromServer(`${API_BASE_URL}/api/v1/cart${path}`, {
     method,
     credentials: "include",
     cache: "no-store",

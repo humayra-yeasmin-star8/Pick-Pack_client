@@ -12,6 +12,20 @@ type NavbarBrandProps = {
   showTagline?: boolean
 }
 
+/** The logo has wide margins, so it is enlarged inside a cropped, relative box. */
+export function LogoImage() {
+  return (
+    <Image
+      src="/logo.png"
+      alt=""
+      width={2000}
+      height={2000}
+      loading="eager"
+      className="pointer-events-none absolute top-1/2 left-1/2 w-[200%] max-w-none -translate-x-[45.3%] -translate-y-[50.7%]"
+    />
+  )
+}
+
 export function NavbarBrand({
   className,
   onNavigate,
@@ -41,14 +55,7 @@ export function NavbarBrand({
           inverted ? "ring-1 ring-white/20" : "ring-1 ring-brand-green/15"
         )}
       >
-        <Image
-          src="/logo.png"
-          alt=""
-          width={2000}
-          height={2000}
-          loading="eager"
-          className="pointer-events-none absolute top-1/2 left-1/2 w-[200%] max-w-none -translate-x-[45.3%] -translate-y-[50.7%]"
-        />
+        <LogoImage />
       </span>
       <span className="flex flex-col leading-none">
         <span

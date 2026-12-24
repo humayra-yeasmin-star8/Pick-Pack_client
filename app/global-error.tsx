@@ -1,7 +1,7 @@
 "use client"
 
 import "./globals.css"
-import { StatusPage } from "@/components/common/status-page"
+import { SECONDARY_BUTTON, StatusPage } from "@/components/common/status-page"
 import { PRIMARY_BUTTON } from "@/components/customer/page-shell"
 
 /** Only used when the site layout itself fails, so it brings its own page. */
@@ -22,6 +22,11 @@ export default function GlobalError({ retry }: { retry: () => void }) {
           >
             Try again
           </button>
+          {/* A full page load, because the site itself has stopped working. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" className={SECONDARY_BUTTON}>
+            Go to home page
+          </a>
         </StatusPage>
       </body>
     </html>

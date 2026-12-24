@@ -7,7 +7,7 @@ import { EyeIcon, EyeOffIcon, UserPlusIcon } from "lucide-react";
 
 import { Spinner } from "@/components/common/skeletons";
 import { useToast } from "@/components/ui/toast";
-import { authClient, getAuthCallbackURL, userEmailExists } from "@/lib/auth/client";
+import { authClient, connectionFailed, getAuthCallbackURL, userEmailExists } from "@/lib/auth/client";
 
 type RoleOption = "customer" | "store_manager";
 
@@ -113,7 +113,7 @@ export function RegisterForm() {
       // Better Auth passes additional fields through; server clamps the role.
       role,
       callbackURL: "/",
-    });
+    }).catch(connectionFailed);
 
     if (error) {
       setIsSubmitting(false);
@@ -138,7 +138,7 @@ export function RegisterForm() {
       provider: "google",
       callbackURL: getAuthCallbackURL("/"),
       errorCallbackURL: getAuthCallbackURL("/register"),
-    });
+    }).catch(connectionFailed);
     if (error) {
       showToast(error.message || "Google sign-in is unavailable.", "error");
     }

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect } from "react"
 
+import { DashboardLink } from "@/components/common/dashboard-link"
 import { SECONDARY_BUTTON, StatusPage } from "@/components/common/status-page"
 import { PRIMARY_BUTTON } from "@/components/customer/page-shell"
 
@@ -29,6 +30,7 @@ export default function ErrorPage({
       <Link href="/" className={SECONDARY_BUTTON}>
         Go to home page
       </Link>
+      <DashboardLink />
     </StatusPage>
   )
 }

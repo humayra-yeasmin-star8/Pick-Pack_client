@@ -7,6 +7,7 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 
+import { Skeleton } from "@/components/common/skeletons";
 import { cn } from "@/lib/utils";
 
 export function LoadingState({
@@ -95,6 +96,49 @@ export function EmptyState({
         <p className="max-w-md text-sm text-[#6b7a70]">{description}</p>
       ) : null}
       {action}
+    </div>
+  );
+}
+
+/** Stands in for a list or table while its rows load. */
+export function ListSkeleton({
+  label,
+  rows = 5,
+  className,
+}: {
+  label: string;
+  rows?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      role="status"
+      aria-label={label}
+      className={cn(
+        "divide-y divide-brand-border overflow-hidden rounded-2xl border border-brand-border bg-white",
+        className,
+      )}
+    >
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex items-center gap-4 p-4">
+          <Skeleton className="size-12 shrink-0 rounded-xl" />
+          <div className="flex-1 space-y-2.5">
+            <Skeleton className="h-3.5 w-2/5" />
+            <Skeleton className="h-3 w-1/4" />
+          </div>
+          <Skeleton className="h-6 w-20 rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Stands in for a whole admin or store manager page. */
+export function ConsoleSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-7xl space-y-5">
+      <Skeleton className="h-20 rounded-2xl" />
+      <ListSkeleton label="Loading page" />
     </div>
   );
 }

@@ -1,4 +1,5 @@
-﻿import { createAuthClient } from "better-auth/react";
+﻿import { fetchFromServer } from "@/lib/fetch";
+import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
 // Public URL of the Express API (origin only, no trailing slash).
@@ -30,12 +31,26 @@ export const authClient = createAuthClient({
 });
 
 /**
+ * Use as `.catch(connectionFailed)` on login and register calls, so a lost
+ * connection shows a message like any other error.
+ */
+export function connectionFailed() {
+  return {
+    data: null,
+    error: {
+      code: "NETWORK",
+      message: "Could not reach the server. Please try again.",
+    },
+  };
+}
+
+/**
  * Checks whether a user with the given email exists.
  * Backs the login/register pre-checks; the API exposes
  * GET /api/v1/auth/user-exists?email=<email>.
  */
 export async function userEmailExists(email: string): Promise<boolean> {
-  const response = await fetch(
+  const response = await fetchFromServer(
     `${apiBaseUrl}/api/v1/auth/user-exists?email=${encodeURIComponent(email)}`,
     { credentials: "include" },
   );

@@ -9,6 +9,7 @@ import { Spinner } from "@/components/common/skeletons";
 import { useToast } from "@/components/ui/toast";
 import {
   authClient,
+  connectionFailed,
   getAuthCallbackURL,
   getSafeRedirectPath,
   userEmailExists,
@@ -99,7 +100,7 @@ export function LoginForm() {
       email: email.trim(),
       password,
       rememberMe: true,
-    });
+    }).catch(connectionFailed);
     setIsSubmitting(false);
 
     if (error?.code === "ACCOUNT_BLOCKED") {
@@ -130,7 +131,7 @@ export function LoginForm() {
       provider: "google",
       callbackURL: getAuthCallbackURL(next),
       errorCallbackURL: getAuthCallbackURL("/login"),
-    });
+    }).catch(connectionFailed);
     if (error) {
       showToast(error.message || "Google sign-in is unavailable.", "error");
     }

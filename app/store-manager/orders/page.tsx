@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
-import { ErrorState } from "@/components/admin/data-states";
+import { ErrorState, ListSkeleton } from "@/components/admin/data-states";
 import { FilterSelect } from "@/components/admin/list-toolbar";
 import { Pagination } from "@/components/admin/pagination";
 import { StatusBadge } from "@/components/admin/status-badge";
@@ -322,9 +322,7 @@ function OrdersPageContent() {
 
           <div className="overflow-hidden rounded-2xl border border-console-line bg-white shadow-[0_6px_20px_-18px_rgba(20,38,28,0.35)]">
             {loading ? (
-              <p className="p-6 text-center text-sm text-console-muted">
-                Loading orders...
-              </p>
+              <ListSkeleton label="Loading orders" className="rounded-none border-0" />
             ) : orders.length === 0 ? (
               <div className="p-8 text-center">
                 <ClipboardListIcon
@@ -418,9 +416,9 @@ export default function OrdersPage() {
   return (
     <Suspense
       fallback={
-        <p className="mx-auto max-w-5xl p-6 text-center text-sm text-console-muted">
-          Loading orders...
-        </p>
+        <div className="mx-auto max-w-5xl">
+          <ListSkeleton label="Loading orders" />
+        </div>
       }
     >
       <OrdersPageContent />

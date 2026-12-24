@@ -1,5 +1,6 @@
 import type { PaginationMeta } from "@/lib/admin/types"
 import type {
+  AssistantReply,
   CustomerOrder,
   CustomerProfile,
   DeliveryAddress,
@@ -80,6 +81,11 @@ export const customerApi = {
         { orderId }
       )
     ).data.redirectUrl,
+
+  /** The last message must be the customer's question. */
+  askAssistant: async (
+    messages: { role: "user" | "assistant"; text: string }[]
+  ) => (await request<AssistantReply>("/ai/chat", "POST", { messages })).data,
 
   listOrders: async (
     params: { page?: number; pageSize?: number; status?: string } = {}

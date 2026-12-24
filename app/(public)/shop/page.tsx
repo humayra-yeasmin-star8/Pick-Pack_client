@@ -401,9 +401,11 @@ function ShopContent() {
             <p className="text-sm text-muted-foreground">
               {loading
                 ? "Loading products..."
-                : qParam && totalItems > 0 && result?.exactMatch === false
-                  ? `No exact match for "${qParam}". Showing ${totalItems} similar product${totalItems === 1 ? "" : "s"}.`
-                  : `${totalItems} product${totalItems === 1 ? "" : "s"} found`}
+                : error
+                  ? ""
+                  : qParam && totalItems > 0 && result?.exactMatch === false
+                    ? `No exact match for "${qParam}". Showing ${totalItems} similar product${totalItems === 1 ? "" : "s"}.`
+                    : `${totalItems} product${totalItems === 1 ? "" : "s"} found`}
             </p>
           </div>
 

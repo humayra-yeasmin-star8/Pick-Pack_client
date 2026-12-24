@@ -36,10 +36,10 @@ export function UtilityBar() {
 
   return (
     <div className="border-b border-white/10 bg-brand-green-dark text-white">
-      <div className="mx-auto flex h-9 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:grid lg:h-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)_minmax(0,1fr)] lg:gap-4 lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 px-4 sm:h-9 sm:flex-nowrap sm:gap-3 sm:px-6 lg:grid lg:h-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)_minmax(0,1fr)] lg:gap-4 lg:px-8">
         <nav
           aria-label="Utility"
-          className="flex shrink-0 items-center gap-3 lg:justify-self-start"
+          className="flex h-9 shrink-0 items-center gap-3 max-sm:w-full max-sm:justify-between lg:justify-self-start"
         >
           {UTILITY_NAV_ITEMS.map((item) => {
             const active = isNavItemActive(pathname, item)
@@ -51,7 +51,7 @@ export function UtilityBar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full text-xs font-semibold transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow-neon/80",
+                  "inline-flex items-center gap-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow-neon/80",
                   active
                     ? "text-brand-yellow-neon"
                     : "text-white/85 hover:text-white"
@@ -68,7 +68,7 @@ export function UtilityBar() {
 
         <SaleTicker
           messages={saleMessages}
-          className="min-w-0 flex-1 lg:w-full lg:justify-self-center"
+          className="min-w-0 flex-1 max-sm:basis-full max-sm:pb-2 lg:w-full lg:justify-self-center"
         />
 
         <div className="hidden shrink-0 items-center gap-1.5 text-xs font-medium text-white/85 lg:flex lg:justify-self-end">

@@ -184,3 +184,13 @@
     }
   }
 }
+
+/* The moving bar on the first loading screen. */
+@keyframes loading-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

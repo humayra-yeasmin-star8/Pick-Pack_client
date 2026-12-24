@@ -4,7 +4,7 @@ import * as React from "react";
 import { SaveIcon, ShieldCheckIcon, UserRoundIcon } from "lucide-react";
 
 import { Spinner } from "@/components/common/skeletons";
-import { ErrorState, LoadingState } from "@/components/admin/data-states";
+import { ErrorState, ListSkeleton } from "@/components/admin/data-states";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { useToast } from "@/components/ui/toast";
@@ -86,7 +86,7 @@ export default function AdminProfilePage() {
         description="Your admin account details. You can update your display name and profile image; role and account status are managed by the system."
       />
 
-      {isLoading ? <LoadingState label="Loading your profile…" /> : null}
+      {isLoading ? <ListSkeleton label="Loading your profile" rows={3} /> : null}
       {error ? <ErrorState message={error} onRetry={loadProfile} /> : null}
 
       {profile && !isLoading ? (

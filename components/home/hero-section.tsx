@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, SparklesIcon, TruckIcon } from "lucide-react";
+import { ArrowRightIcon, BotIcon, ChevronLeftIcon, ChevronRightIcon, SparklesIcon, TruckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { HeroBanner } from "@/lib/homepage/types";
 import { cn } from "@/lib/utils";
@@ -70,10 +70,19 @@ export function HeroSection({ banners }: HeroSectionProps) {
           </p>
 
           <div key={banner.id} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-            <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-brand-green/15 bg-white/80 px-4 py-1.5 text-xs font-bold tracking-[0.14em] text-brand-green uppercase shadow-sm backdrop-blur">
-              <SparklesIcon className="size-3.5 text-brand-orange" aria-hidden="true" />
-              {banner.badge}
-            </span>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-brand-green/15 bg-white/80 px-4 py-1.5 text-xs font-bold tracking-[0.14em] text-brand-green uppercase shadow-sm backdrop-blur">
+                <SparklesIcon className="size-3.5 text-brand-orange" aria-hidden="true" />
+                {banner.badge}
+              </span>
+              <Link
+                href="/ai-assistant"
+                className="inline-flex items-center gap-2 rounded-full border border-brand-green bg-brand-green px-4 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-brand-green-dark focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <BotIcon className="size-4" aria-hidden="true" />
+                Ask AI Assistant
+              </Link>
+            </div>
 
             <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-balance text-brand-ink sm:text-5xl lg:text-6xl">
               {banner.title}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Edit3Icon, EyeIcon, PackageIcon, Trash2Icon } from "lucide-react";
 
-import { ErrorState } from "@/components/admin/data-states";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/admin/data-states";
 import { ProductImage } from "@/components/products/product-image";
 import { ProductForm, StoreNotReady } from "@/components/store-manager/product-form";
 import { StockStatusBadge } from "@/components/store-manager/dashboard/shared";
@@ -151,13 +151,7 @@ function ProductsPageContent() {
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!data) {
-    return (
-      <div
-        aria-busy="true"
-        aria-label="Loading products"
-        className="h-64 animate-pulse rounded-2xl border border-console-line bg-white"
-      />
-    );
+    return <ListSkeleton label="Loading products" />;
   }
 
   const { store, products, categories } = data;
@@ -237,55 +231,63 @@ function ProductsPageContent() {
         </div>
       ) : null}
 
-      <ul className="divide-y divide-console-line overflow-hidden rounded-2xl border border-console-line bg-white shadow-sm">
-        {visibleProducts.map((product) => (
-          <li key={product.id} className="flex items-center gap-3 p-4">
-            <ProductPhoto product={product} size="size-12" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-brand-ink">{product.name}</p>
-              <p className="truncate text-xs text-console-muted">
-                {product.categoryName ?? "Uncategorized"} · {product.stockQuantity} in stock
-              </p>
-              <p className="text-sm font-semibold text-brand-ink">
-                <Price product={product} />
-              </p>
-            </div>
-            <span className="hidden sm:block">
-              <StockStatusBadge product={product} />
-            </span>
-            <div className="flex shrink-0">
-              <Link
-                href={`${PRODUCTS_PATH}?view=${encodeURIComponent(product.id)}`}
-                aria-label={`View ${product.name}`}
-                className={ICON_BUTTON}
-              >
-                <EyeIcon className="size-4" />
-              </Link>
-              <Link
-                href={`${PRODUCTS_PATH}?edit=${encodeURIComponent(product.id)}`}
-                aria-label={`Edit ${product.name}`}
-                className={ICON_BUTTON}
-              >
-                <Edit3Icon className="size-4" />
-              </Link>
-              <button
-                type="button"
-                onClick={() => handleDelete(product)}
-                disabled={deletingId === product.id}
-                aria-label={`Delete ${product.name}`}
-                className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-600`}
-              >
-                <Trash2Icon className="size-4" />
-              </button>
-            </div>
-          </li>
-        ))}
-        {visibleProducts.length === 0 ? (
-          <li className="p-8 text-center text-sm text-console-muted">
-            {lowStockOnly ? "Nothing is running low." : "You have no products yet."}
-          </li>
-        ) : null}
-      </ul>
+      {visibleProducts.length === 0 ? (
+        <EmptyState
+          title={lowStockOnly ? "Nothing is running low" : "You have no products yet"}
+          description={
+            lowStockOnly
+              ? "Every product has enough stock."
+              : canAdd
+                ? "Use Add product to list your first one."
+                : "You can add products once your store is approved."
+          }
+        />
+      ) : (
+        <ul className="divide-y divide-console-line overflow-hidden rounded-2xl border border-console-line bg-white shadow-sm">
+          {visibleProducts.map((product) => (
+            <li key={product.id} className="flex items-center gap-3 p-4">
+              <ProductPhoto product={product} size="size-12" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-brand-ink">{product.name}</p>
+                <p className="truncate text-xs text-console-muted">
+                  {product.categoryName ?? "Uncategorized"} · {product.stockQuantity} in stock
+                </p>
+                <p className="text-sm font-semibold text-brand-ink">
+                  <Price product={product} />
+                </p>
+              </div>
+              <span className="hidden sm:block">
+                <StockStatusBadge product={product} />
+              </span>
+              <div className="flex shrink-0">
+                <Link
+                  href={`${PRODUCTS_PATH}?view=${encodeURIComponent(product.id)}`}
+                  aria-label={`View ${product.name}`}
+                  className={ICON_BUTTON}
+                >
+                  <EyeIcon className="size-4" />
+                </Link>
+                <Link
+                  href={`${PRODUCTS_PATH}?edit=${encodeURIComponent(product.id)}`}
+                  aria-label={`Edit ${product.name}`}
+                  className={ICON_BUTTON}
+                >
+                  <Edit3Icon className="size-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(product)}
+                  disabled={deletingId === product.id}
+                  aria-label={`Delete ${product.name}`}
+                  className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-600`}
+                >
+                  <Trash2Icon className="size-4" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -293,7 +295,7 @@ function ProductsPageContent() {
 export default function ProductsPage() {
   return (
     <section className="mx-auto w-full max-w-5xl space-y-5">
-      <React.Suspense fallback={null}>
+      <React.Suspense fallback={<ListSkeleton label="Loading products" />}>
         <ProductsPageContent />
       </React.Suspense>
     </section>

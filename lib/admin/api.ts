@@ -1,3 +1,4 @@
+import { fetchFromServer } from "@/lib/fetch";
 import type {
   AccountStatus,
   AdminCategory,
@@ -60,7 +61,7 @@ async function adminFetch<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<ApiResult<T>> {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+  const response = await fetchFromServer(`${getApiBaseUrl()}${path}`, {
     credentials: "include",
     cache: "no-store",
     ...init,

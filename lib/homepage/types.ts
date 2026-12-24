@@ -66,4 +66,6 @@ export type HomepageData = {
   stores: HomepageStore[];
   newArrivals: HomepageProduct[];
   whyPickPack: HomepageTrustItem[];
+  /** True when the products could not be loaded, which is not the same as having none. */
+  isUnavailable: boolean;
 };

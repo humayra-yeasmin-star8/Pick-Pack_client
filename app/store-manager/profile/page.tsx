@@ -1,140 +1,87 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { UserCogIcon } from "lucide-react";
+import * as React from "react";
+import { SaveIcon } from "lucide-react";
 
-import { useStoreManager } from "@/lib/store-manager/useStoreManager";
+import { ErrorState, ListSkeleton } from "@/components/admin/data-states";
+import { Spinner } from "@/components/common/skeletons";
+import { useToast } from "@/components/ui/toast";
+import { useLoad } from "@/lib/customer/use-load";
+import { storeManagerApi, type StoreManagerProfile } from "@/lib/store-manager/api";
 
-export default function ProfilePage() {
-  const {
-    getProfile,
-    updateProfile,
-  } = useStoreManager();
+const INPUT =
+  "h-11 w-full rounded-xl border border-console-line bg-white px-3 text-sm text-brand-ink outline-none transition focus:border-brand-green focus:ring-3 focus:ring-brand-green/15 read-only:bg-console-soft read-only:text-console-muted";
 
-  const [profile, setProfile] = useState<{
-    id: string;
-    name: string;
-    email: string;
-    store?: { id: string; name: string; status: string } | null;
-    image?: string | null;
-    createdAt?: string | null;
-    updatedAt?: string | null;
-  } | null>(null);
+function Field({ label, ...props }: { label: string } & React.ComponentProps<"input">) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-sm font-semibold text-brand-ink">{label}</span>
+      <input className={INPUT} {...props} />
+    </label>
+  );
+}
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+function ProfileForm({ profile }: { profile: StoreManagerProfile }) {
+  const { showToast } = useToast();
+  const [name, setName] = React.useState(profile.name);
+  const [image, setImage] = React.useState(profile.image ?? "");
+  const [isSaving, setIsSaving] = React.useState(false);
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const { data } = await getProfile();
-        setProfile(data);
-      } catch (err) {
-        setError("Failed to load profile");
-        console.error("Get profile error:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, [getProfile]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!profile) return;
-    setError(null);
-    setSuccess(false);
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsSaving(true);
     try {
-      const { data } = await updateProfile({
-        name: profile.name,
-        image: profile.image,
-      });
-      // The update response has no store, so keep the one already loaded.
-      setProfile({ ...data, store: profile.store });
-      setSuccess(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update profile");
-      console.error("Update profile error:", err);
+      await storeManagerApi.updateProfile({ name: name.trim(), image: image.trim() || null });
+      showToast("Profile updated.", "success");
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not update your profile.", "error");
+    } finally {
+      setIsSaving(false);
     }
-  };
-
-  if (loading) {
-    return <p>Loading profile...</p>;
-  }
-
-  if (error && !profile) {
-    return <div className="bg-red-100 border-red-400 text-red-700 px-4 py-3 rounded mb-4">{error}</div>;
   }
 
   return (
-    <section className="prose max-w-xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">
-        Profile <UserCogIcon className="inline ml-2 h-4 w-4" />
-      </h1>
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-5 rounded-2xl border border-console-line bg-white p-5 shadow-sm sm:p-6"
+    >
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
+        <Field label="Email" type="email" value={profile.email} readOnly />
+        <Field label="Store" value={profile.store?.name ?? "No store yet"} readOnly />
+        <Field
+          label="Photo link (optional)"
+          type="url"
+          value={image}
+          onChange={(event) => setImage(event.target.value)}
+          placeholder="https://"
+        />
+      </div>
+      <button
+        type="submit"
+        disabled={isSaving || !name.trim()}
+        className="inline-flex items-center gap-2 rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-green-dark disabled:opacity-60"
+      >
+        {isSaving ? <Spinner /> : <SaveIcon className="size-4" aria-hidden="true" />}
+        {isSaving ? "Saving..." : "Save changes"}
+      </button>
+    </form>
+  );
+}
 
-      {success && (
-        <div className="bg-green-100 border-green-400 text-green-700 px-4 py-3 rounded mb-4">
-          Profile updated successfully
-        </div>
+export default function ProfilePage() {
+  const { data, error, reload } = useLoad("profile", async () => (await storeManagerApi.getProfile()).data);
+
+  return (
+    <section className="mx-auto w-full max-w-3xl space-y-5">
+      <h1 className="text-xl font-extrabold tracking-tight text-brand-ink">Profile</h1>
+      {error ? (
+        <ErrorState message={error} onRetry={reload} />
+      ) : data ? (
+        <ProfileForm key={data.id} profile={data} />
+      ) : (
+        <ListSkeleton label="Loading your profile" rows={3} />
       )}
-
-      <form onSubmit={handleSubmit} className="bg-white p-6 rounded shadow">
-        {error && (
-          <div className="bg-red-100 border-red-400 text-red-700 px-4 py-3 rounded mb-4">{error}</div>
-        )}
-
-        {profile && (
-          <div>
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div>
-                <label className="block text-sm font-medium mb-1">Name</label>
-                <input
-                  type="text"
-                  value={profile.name}
-                  onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-                  required
-                  className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1">Email</label>
-                <input
-                  type="email"
-                  value={profile.email}
-                  className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
-                  readOnly
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1">Store</label>
-              <div className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500">
-                <span>{profile.store?.name || "—"}</span>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1">Image URL</label>
-              <input
-                type="text"
-                value={profile.image || ""}
-                onChange={(e) => setProfile({ ...profile, image: e.target.value || null })}
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
-                placeholder="Optional image URL"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-brand-green text-white py-2 px-4 rounded hover:bg-brand-green-dark mt-4"
-            >
-              Update Profile
-            </button>
-          </div>
-        )}
-      </form>
     </section>
   );
 }

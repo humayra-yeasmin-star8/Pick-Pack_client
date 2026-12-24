@@ -15,24 +15,24 @@ function getApiBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "");
 }
 
+/** Null means the section could not be loaded. */
 async function fetchHomepageSection<T>(
   path: string,
   guard: (value: unknown) => value is T
-): Promise<T[]> {
+): Promise<T[] | null> {
   try {
     const response = await fetch(`${getApiBaseUrl()}${path}`, {
       cache: "no-store",
     });
 
-    if (!response.ok) return [];
+    if (!response.ok) return null;
 
     const result = (await response.json()) as ApiEnvelope;
-    if (!Array.isArray(result.data)) return [];
+    if (!Array.isArray(result.data)) return null;
 
     return result.data.filter(guard);
   } catch {
-    // Homepage sections render empty states when an endpoint is unavailable.
-    return [];
+    return null;
   }
 }
 
@@ -118,13 +118,14 @@ export async function getHomepageData(): Promise<HomepageData> {
   ]);
 
   return {
-    heroBanners,
-    collections,
-    popularProducts,
-    freshPicks,
-    bestDeals,
-    stores,
-    newArrivals,
-    whyPickPack,
+    heroBanners: heroBanners ?? [],
+    collections: collections ?? [],
+    popularProducts: popularProducts ?? [],
+    freshPicks: freshPicks ?? [],
+    bestDeals: bestDeals ?? [],
+    stores: stores ?? [],
+    newArrivals: newArrivals ?? [],
+    whyPickPack: whyPickPack ?? [],
+    isUnavailable: popularProducts === null && newArrivals === null,
   };
 }

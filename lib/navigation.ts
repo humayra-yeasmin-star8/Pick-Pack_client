@@ -1,4 +1,5 @@
 import {
+  BotIcon,
   HouseIcon,
   LayoutGridIcon,
   LifeBuoyIcon,
@@ -41,6 +42,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: LayoutGridIcon,
     menu: "collections",
   },
+  { label: "AI Assistant", href: "/ai-assistant", icon: BotIcon },
 ]
 
 /** Themes the shop knows how to filter (see COLLECTION_FILTERS there). */
@@ -98,6 +100,7 @@ export const FOOTER_SECTIONS: readonly FooterSection[] = [
       { label: "Orders", href: "/orders" },
       { label: "Delivery Information", href: "/support#delivery" },
       { label: "FAQs", href: "/support#ordering" },
+      { label: "AI Assistant", href: "/ai-assistant" },
     ],
   },
 ]
@@ -153,6 +156,7 @@ export const SOCIAL_LINKS: readonly SocialLinkItem[] = [
 export const UTILITY_NAV_ITEMS: readonly UtilityNavItem[] = [
   { label: "Support", href: "/support", icon: LifeBuoyIcon },
   { label: "Find A Store", href: "/stores", icon: StoreIcon },
+  { label: "AI Assistant", href: "/ai-assistant", icon: BotIcon },
 ]
 
 /**

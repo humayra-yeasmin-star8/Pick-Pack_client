@@ -78,7 +78,6 @@ export default function DashboardPage() {
           setStatus("no-store");
           return;
         }
-        console.error("Store manager dashboard error:", error);
         setErrorMessage(
           error instanceof Error
             ? error.message

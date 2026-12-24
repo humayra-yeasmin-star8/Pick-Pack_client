@@ -1,3 +1,4 @@
+import type { HomepageProduct } from "@/lib/homepage/types"
 import type { PaginationMeta } from "@/lib/admin/types"
 
 export type DeliveryAddress = {
@@ -70,4 +71,9 @@ export type CustomerProfile = {
   phone: string
   deliveryAddress: DeliveryAddress | null
   createdAt: string | null
+}
+
+export type AssistantReply = {
+  reply: string
+  products: HomepageProduct[]
 }

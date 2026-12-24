@@ -1,3 +1,4 @@
+import { fetchFromServer } from "@/lib/fetch";
 import type { ApiResult, PaginationMeta, StoreManagerOrder } from "./types";
 
 const DEFAULT_API_URL = "http://localhost:5000";
@@ -41,7 +42,7 @@ async function storeManagerFetch<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<ApiResult<T>> {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+  const response = await fetchFromServer(`${getApiBaseUrl()}${path}`, {
     credentials: "include",
     cache: "no-store",
     ...init,

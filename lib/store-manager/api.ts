@@ -144,14 +144,30 @@ export interface StoreManagerProfile {
   id: string;
   name: string;
   email: string;
-  storeId: string;
-  storeName: string;
+  store?: { id: string; name: string; status: string } | null;
   image?: string | null;
   createdAt: string | null;
   updatedAt: string | null;
 }
 
+export interface StoreRegistrationInput {
+  storeName: string;
+  description?: string;
+  phone: string;
+  email?: string;
+  address: { addressLine: string; area?: string; city: string };
+}
+
 export const storeManagerApi = {
+  createStore(
+    input: StoreRegistrationInput,
+  ): Promise<ApiResult<{ id: string; name: string; status: string }>> {
+    return storeManagerFetch("/api/v1/stores/registrations", {
+      method: "POST",
+      ...jsonBody(input),
+    });
+  },
+
   getDashboardSummary(): Promise<ApiResult<StoreManagerSummary>> {
     return storeManagerFetch<StoreManagerSummary>("/api/v1/store-manager/dashboard/summary");
   },
@@ -227,7 +243,6 @@ export const storeManagerApi = {
 
   updateProfile(input: {
     name?: string;
-    email?: string;
     image?: string | null;
   }): Promise<ApiResult<StoreManagerProfile>> {
     return storeManagerFetch<StoreManagerProfile>("/api/v1/store-manager/profile", {

@@ -7,7 +7,6 @@ import { EyeIcon, EyeOffIcon, UserPlusIcon } from "lucide-react";
 
 import { useToast } from "@/components/ui/toast";
 import { authClient, getAuthCallbackURL, userEmailExists } from "@/lib/auth/client";
-import { DASHBOARD_PATH_BY_ROLE } from "@/lib/navigation";
 
 type RoleOption = "customer" | "store_manager";
 
@@ -127,25 +126,8 @@ export function RegisterForm() {
       return;
     }
 
-    // Auto sign-in so the user lands on home with a profile icon, as requested.
-    const signIn = await authClient.signIn.email({
-      email: email.trim(),
-      password,
-      rememberMe: true,
-      callbackURL: "/",
-    });
-
-    setIsSubmitting(false);
-
-    if (signIn.error) {
-      showToast("Account created. Please log in.", "success");
-      router.push("/login");
-      return;
-    }
-
-    showToast("Account created successfully.", "success");
-    router.push(DASHBOARD_PATH_BY_ROLE[role]);
-    router.refresh();
+    showToast("Account created. Please log in.", "success");
+    router.push("/login");
   }
 
   async function handleGoogleLogin() {

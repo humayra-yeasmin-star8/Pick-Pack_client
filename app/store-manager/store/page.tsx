@@ -11,6 +11,8 @@ import {
   StoreIcon,
 } from "lucide-react";
 
+import { StoreSetupForm } from "@/components/store-manager/store-setup-form";
+import { StoreManagerApiError } from "@/lib/store-manager/api";
 import { useStoreManager } from "@/lib/store-manager/useStoreManager";
 import type { StoreManagerSummary } from "@/lib/store-manager/types";
 import { cn } from "@/lib/utils";
@@ -86,6 +88,11 @@ export default function MyStorePage() {
       })
       .catch((err: unknown) => {
         if (!active) return;
+        if (err instanceof StoreManagerApiError && err.code === "STORE_NOT_FOUND") {
+          setSummary(null);
+          setState("ready");
+          return;
+        }
         setError(err instanceof Error ? err.message : "Failed to load store information.");
         setState("error");
       })
@@ -157,21 +164,7 @@ export default function MyStorePage() {
           </button>
         </div>
       ) : !store ? (
-        <div className="rounded-2xl border border-dashed border-console-line bg-white px-6 py-12 text-center">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-console-soft text-console-muted">
-            <StoreIcon className="size-6" aria-hidden="true" />
-          </span>
-          <p className="mt-4 text-base font-bold text-brand-ink">No store assigned</p>
-          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-console-muted">
-            No store record is assigned to this store manager account. If you recently registered, your store may still need to be created or approved by an admin.
-          </p>
-          <Link
-            href="/store-manager/dashboard"
-            className="mt-5 inline-flex items-center rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white"
-          >
-            Back to dashboard
-          </Link>
-        </div>
+        <StoreSetupForm onCreated={refresh} />
       ) : (
         <>
           <section className="rounded-2xl border border-console-line bg-white p-5 shadow-sm sm:p-6">

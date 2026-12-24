@@ -6,6 +6,7 @@ import { storeManagerApi } from "./api";
  */
 export function useStoreManager() {
   return {
+    createStore: storeManagerApi.createStore,
     getDashboardSummary: storeManagerApi.getDashboardSummary,
     listProducts: storeManagerApi.listProducts,
     createProduct: storeManagerApi.createProduct,

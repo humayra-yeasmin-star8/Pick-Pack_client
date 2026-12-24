@@ -55,8 +55,7 @@ export interface StoreManagerProfile {
   id: string;
   name: string;
   email: string;
-  storeId: string;
-  storeName: string;
+  store?: { id: string; name: string; status: string } | null;
   image?: string | null;
   createdAt: string | null;
   updatedAt: string | null;

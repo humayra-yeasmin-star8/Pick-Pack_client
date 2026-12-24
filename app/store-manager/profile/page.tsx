@@ -15,8 +15,7 @@ export default function ProfilePage() {
     id: string;
     name: string;
     email: string;
-    storeId: string;
-    storeName: string;
+    store?: { id: string; name: string; status: string } | null;
     image?: string | null;
     createdAt?: string | null;
     updatedAt?: string | null;
@@ -44,17 +43,18 @@ export default function ProfilePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile) return;
+    setError(null);
+    setSuccess(false);
     try {
       const { data } = await updateProfile({
         name: profile.name,
-        email: profile.email,
         image: profile.image,
       });
-      setProfile(data);
-      setError(null);
+      // The update response has no store, so keep the one already loaded.
+      setProfile({ ...data, store: profile.store });
       setSuccess(true);
     } catch (err) {
-      setError("Failed to update profile");
+      setError(err instanceof Error ? err.message : "Failed to update profile");
       console.error("Update profile error:", err);
     }
   };
@@ -63,7 +63,7 @@ export default function ProfilePage() {
     return <p>Loading profile...</p>;
   }
 
-  if (error) {
+  if (error && !profile) {
     return <div className="bg-red-100 border-red-400 text-red-700 px-4 py-3 rounded mb-4">{error}</div>;
   }
 
@@ -102,7 +102,6 @@ export default function ProfilePage() {
                 <input
                   type="email"
                   value={profile.email}
-                  onChange={(e) => setProfile({ ...profile, email: e.target.value })} required
                   className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500"
                   readOnly
                 />
@@ -112,7 +111,7 @@ export default function ProfilePage() {
             <div>
               <label className="block text-sm font-medium mb-1">Store</label>
               <div className="shadow appearance-none border rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-primary-500">
-                <span>{profile.storeName || "—"}</span>
+                <span>{profile.store?.name || "—"}</span>
               </div>
             </div>
 
@@ -129,7 +128,7 @@ export default function ProfilePage() {
 
             <button
               type="submit"
-              className="w-full bg-primary-600 text-white py-2 px-4 rounded hover:bg-primary-700 mt-4"
+              className="w-full bg-brand-green text-white py-2 px-4 rounded hover:bg-brand-green-dark mt-4"
             >
               Update Profile
             </button>

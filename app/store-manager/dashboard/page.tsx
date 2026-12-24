@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 import {
   CheckCircle2Icon,
@@ -21,6 +22,7 @@ import { ProductShowcase } from "@/components/store-manager/dashboard/product-sh
 import { QuickActions } from "@/components/store-manager/dashboard/quick-actions";
 import { RecentOrders } from "@/components/store-manager/dashboard/recent-orders";
 import { SalesOverview } from "@/components/store-manager/dashboard/sales-overview";
+import { StoreManagerApiError } from "@/lib/store-manager/api";
 import { useStoreManager } from "@/lib/store-manager/useStoreManager";
 import type {
   StoreManagerOrder,
@@ -35,7 +37,7 @@ export default function DashboardPage() {
   const [summary, setSummary] = React.useState<StoreManagerSummary | null>(null);
   const [products, setProducts] = React.useState<StoreManagerProduct[]>([]);
   const [orders, setOrders] = React.useState<StoreManagerOrder[]>([]);
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">(
+  const [status, setStatus] = React.useState<"loading" | "ready" | "error" | "no-store">(
     "loading",
   );
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -72,6 +74,10 @@ export default function DashboardPage() {
       })
       .catch((error: unknown) => {
         if (!active) return;
+        if (error instanceof StoreManagerApiError && error.code === "STORE_NOT_FOUND") {
+          setStatus("no-store");
+          return;
+        }
         console.error("Store manager dashboard error:", error);
         setErrorMessage(
           error instanceof Error
@@ -146,7 +152,20 @@ export default function DashboardPage() {
         </button>
       </section>
 
-      {status === "error" ? (
+      {status === "no-store" ? (
+        <div className="rounded-2xl border border-dashed border-console-line bg-white px-6 py-12 text-center">
+          <p className="text-base font-bold text-brand-ink">Set up your store</p>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-console-muted">
+            Create your store first. You can add products once an admin approves it.
+          </p>
+          <Link
+            href="/store-manager/store"
+            className="mt-5 inline-flex items-center rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            Create store
+          </Link>
+        </div>
+      ) : status === "error" ? (
         <ErrorState
           message={errorMessage ?? "Unable to load dashboard data."}
           onRetry={retryDashboard}

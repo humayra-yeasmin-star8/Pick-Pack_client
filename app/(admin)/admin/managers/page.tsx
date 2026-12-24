@@ -5,7 +5,7 @@ export default function AdminManagersPage() {
     <UsersManagement
       role="store_manager"
       title="Store Managers"
-      description="Manage store-manager access. Deactivating a manager blocks every protected manager route until the account is reactivated."
+      description="Manage store-manager access. Blocking a manager also hides their store and stops new orders until you reactivate them."
     />
   );
 }

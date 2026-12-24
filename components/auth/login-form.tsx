@@ -16,6 +16,9 @@ import {
 import { toAuthUser } from "@/lib/auth/types";
 import { DASHBOARD_PATH_BY_ROLE } from "@/lib/navigation";
 
+const BLOCKED_MESSAGE =
+  "This account has been blocked, so you can't log in. Please contact support.";
+
 type FieldErrors = {
   email?: string;
   password?: string;
@@ -52,6 +55,15 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  // A refused Google login comes back here with the reason in the address.
+  const googleError = searchParams.get("error");
+  const [notice, setNotice] = React.useState<string | null>(
+    googleError === "ACCOUNT_BLOCKED"
+      ? BLOCKED_MESSAGE
+      : googleError
+        ? "Google login did not work. Please try again."
+        : null,
+  );
 
   React.useEffect(() => {
     const user = toAuthUser(session.data?.user);
@@ -69,6 +81,7 @@ export function LoginForm() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
+    setNotice(null);
     setIsSubmitting(true);
     // Unknown email → prompt to register instead of a failed sign-in.
     try {
@@ -89,6 +102,10 @@ export function LoginForm() {
     });
     setIsSubmitting(false);
 
+    if (error?.code === "ACCOUNT_BLOCKED") {
+      setNotice(BLOCKED_MESSAGE);
+      return;
+    }
     if (error) {
       showToast(error.message || "Login failed. Please check your details.", "error");
       return;
@@ -128,6 +145,12 @@ export function LoginForm() {
           Access your orders, cart, and personalized grocery experience.
         </p>
       </div>
+
+      {notice ? (
+        <p role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {notice}
+        </p>
+      ) : null}
 
       <button
         type="button"

@@ -51,7 +51,7 @@ const TOPICS = [
       {
         question: "How do I pay?",
         answer:
-          "Pay in cash when your order arrives. Online payment is not available yet.",
+          "Pay in cash when your order arrives, or choose Pay online at checkout to use SSLCommerz. If an online payment fails, open the order and choose Pay now.",
       },
     ],
   },

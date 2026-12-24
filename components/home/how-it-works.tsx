@@ -13,7 +13,7 @@ const steps = [
     icon: ClipboardListIcon,
     title: "Place your order",
     description:
-      "Review your cart, confirm your details, and pay in cash when it arrives.",
+      "Review your cart, confirm your details, and pay online or in cash on delivery.",
   },
   {
     id: "delivery",

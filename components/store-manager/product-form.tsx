@@ -2,12 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ImagePlusIcon } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 
 import { Spinner } from "@/components/common/skeletons";
 import { ProductImage } from "@/components/products/product-image";
-import { preparePhoto } from "@/lib/photo";
-import { storeManagerApi } from "@/lib/store-manager/api";
 import type { ProductCategory, ProductInput, StoreManagerProduct } from "@/lib/store-manager/api";
 
 const UNITS = ["kg", "500g", "1L", "500ml", "pcs", "dozen", "pack"];
@@ -37,94 +35,59 @@ function Field({
   );
 }
 
-function PhotoField({
-  imageUrl,
-  onChange,
-  onBusyChange,
-  error,
-  onErrorChange,
-}: {
-  imageUrl: string | null;
-  onChange: (url: string | null) => void;
-  onBusyChange: (busy: boolean) => void;
-  /** Why the last chosen photo was not uploaded. */
-  error: string | null;
-  onErrorChange: (error: string | null) => void;
-}) {
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const [isUploading, setIsUploading] = React.useState(false);
+function isWebLink(value: string) {
+  return /^https?:\/\//i.test(value) && URL.canParse(value);
+}
 
-  async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    // Lets the same file be chosen again after an error.
-    event.target.value = "";
-    if (!file) return;
-    onErrorChange(null);
-    setIsUploading(true);
-    onBusyChange(true);
-    try {
-      onChange(await storeManagerApi.uploadImage(await preparePhoto(file)));
-    } catch (cause) {
-      onErrorChange(cause instanceof Error ? cause.message : "Could not upload this photo.");
-    } finally {
-      setIsUploading(false);
-      onBusyChange(false);
-    }
-  }
+function PhotoField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [failedLink, setFailedLink] = React.useState<string | null>(null);
+  const link = value.trim();
+  const canShow = isWebLink(link) && link !== failedLink;
+  const problem =
+    link && !isWebLink(link)
+      ? "The link must start with https://"
+      : link && link === failedLink
+        ? "No photo opens from this link. Right-click the photo itself and choose \"Copy image address\"."
+        : null;
 
   return (
-    <div className="sm:col-span-2">
-      <p className="mb-1.5 text-sm font-semibold text-brand-ink">
-        Photo <span className="font-normal text-console-muted">(optional)</span>
-      </p>
-      <div className="flex items-center gap-4">
-        <span className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-console-line bg-console-soft">
-          {imageUrl ? (
-            <ProductImage src={imageUrl} alt="Product photo" fill sizes="96px" className="object-cover" />
-          ) : (
-            <ImagePlusIcon aria-hidden="true" className="size-6 text-console-muted" />
-          )}
-        </span>
-        <div>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFile}
-            aria-label="Product photo"
-            className="sr-only"
-            tabIndex={-1}
+    <div className="flex items-start gap-4 sm:col-span-2">
+      <span className="relative mt-7 flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-console-line bg-console-soft">
+        {canShow ? (
+          <ProductImage
+            src={link}
+            alt="Product photo"
+            fill
+            sizes="96px"
+            className="object-cover"
+            onError={() => setFailedLink(link)}
           />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={isUploading}
-              onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-full border border-console-line bg-white px-4 py-2 text-xs font-bold text-brand-ink transition hover:border-brand-green/40 hover:bg-brand-green-soft/50 disabled:opacity-60"
-            >
-              {isUploading ? <Spinner className="size-3.5" /> : null}
-              {isUploading ? "Uploading..." : imageUrl ? "Change photo" : "Upload photo"}
-            </button>
-            {imageUrl && !isUploading ? (
-              <button
-                type="button"
-                onClick={() => onChange(null)}
-                className="rounded-full px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50"
-              >
-                Remove
-              </button>
-            ) : null}
-          </div>
-          <p className="mt-2 text-xs text-console-muted">Any photo up to 30 MB. Large photos are made smaller for you.</p>
-          {error ? (
-            <p role="alert" className="mt-1 text-xs font-semibold text-red-600">
-              {error}{" "}
-              <button type="button" onClick={() => onErrorChange(null)} className="underline">
-                {imageUrl ? "Keep the current photo" : "Continue without a photo"}
-              </button>
-            </p>
-          ) : null}
-        </div>
+        ) : (
+          <ImageIcon aria-hidden="true" className="size-6 text-console-muted" />
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <Field label="Photo link" optional>
+          <input
+            name="imageUrl"
+            type="url"
+            inputMode="url"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder="https://example.com/photo.jpg"
+            maxLength={2048}
+            aria-describedby="photo-help"
+            className={INPUT_CLASS}
+          />
+        </Field>
+        <p id="photo-help" className="mt-2 text-xs text-console-muted">
+          Paste the address of a photo that is already online. It shows here when the link works.
+        </p>
+        {problem ? (
+          <p role="alert" className="mt-1 text-xs font-semibold text-red-600">
+            {problem}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -144,9 +107,7 @@ export function ProductForm({
   onSave: (input: ProductInput) => Promise<void>;
   onCancel: () => void;
 }) {
-  const [imageUrl, setImageUrl] = React.useState(product?.imageUrl ?? null);
-  const [isUploading, setIsUploading] = React.useState(false);
-  const [photoError, setPhotoError] = React.useState<string | null>(null);
+  const [imageUrl, setImageUrl] = React.useState(product?.imageUrl ?? "");
   const [isSaving, setIsSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -158,16 +119,17 @@ export function ProductForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (photoError) {
-      setError("Your photo was not uploaded. Choose another one, or use the link under the photo to continue.");
-      return;
-    }
     const form = new FormData(event.currentTarget);
     const read = (name: string) => String(form.get(name) ?? "").trim();
     const price = Number(read("price"));
     const discountedPrice = read("discountedPrice") ? Number(read("discountedPrice")) : null;
     if (discountedPrice !== null && discountedPrice >= price) {
       setError("The sale price must be lower than the price.");
+      return;
+    }
+    const photoLink = read("imageUrl");
+    if (photoLink && !isWebLink(photoLink)) {
+      setError("The photo link must start with https://");
       return;
     }
     setError(null);
@@ -181,7 +143,7 @@ export function ProductForm({
         discountedPrice,
         unit: read("unit"),
         stockQuantity: Number(read("stockQuantity")),
-        imageUrl,
+        imageUrl: photoLink || null,
         isActive: form.get("isActive") === "on",
       });
     } catch (cause) {
@@ -203,16 +165,7 @@ export function ProductForm({
       </p>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <PhotoField
-          imageUrl={imageUrl}
-          onChange={setImageUrl}
-          onBusyChange={setIsUploading}
-          error={photoError}
-          onErrorChange={(message) => {
-            setPhotoError(message);
-            setError(null);
-          }}
-        />
+        <PhotoField value={imageUrl} onChange={setImageUrl} />
         <Field label="Name">
           <input name="name" defaultValue={product?.name} required maxLength={120} className={INPUT_CLASS} />
         </Field>
@@ -303,7 +256,7 @@ export function ProductForm({
       <div className="mt-5 flex flex-wrap gap-3">
         <button
           type="submit"
-          disabled={isSaving || isUploading}
+          disabled={isSaving}
           className="inline-flex items-center gap-2 rounded-full bg-brand-green px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-green-dark disabled:opacity-60"
         >
           {isSaving ? <Spinner /> : null}

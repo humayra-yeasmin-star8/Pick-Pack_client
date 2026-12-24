@@ -1,11 +1,6 @@
+import { getApiBaseUrl } from "@/lib/api-url";
 import { fetchFromServer } from "@/lib/fetch";
 import type { ApiResult, PaginationMeta, StoreManagerOrder } from "./types";
-
-const DEFAULT_API_URL = "http://localhost:5000";
-
-export function getApiBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "");
-}
 
 export class StoreManagerApiError extends Error {
   readonly status: number;
@@ -181,15 +176,6 @@ export const storeManagerApi = {
 
   listCategories(): Promise<ApiResult<ProductCategory[]>> {
     return storeManagerFetch<ProductCategory[]>("/api/v1/categories");
-  },
-
-  /** Saves a photo and resolves to its address. */
-  async uploadImage(dataUrl: string): Promise<string> {
-    const { data } = await storeManagerFetch<{ url: string }>("/api/v1/uploads/images", {
-      method: "POST",
-      ...jsonBody({ dataUrl }),
-    });
-    return data.url;
   },
 
   createProduct(input: ProductInput): Promise<ApiResult<StoreManagerProduct>> {

@@ -28,7 +28,7 @@ Small grocery stores rarely have their own online shop. Pick&Pack gives them one
 
 **Store managers**
 - Register a store and wait for admin approval
-- Add, edit and remove products, with photo upload
+- Add, edit and remove products, with a photo from any image link
 - Move orders from confirmed to delivered
 - Dashboard with sales, stock and recent orders
 
@@ -77,9 +77,18 @@ You need Node.js 20.9 or newer, and the API running first.
 
 | Name | Needed | What it is |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | Yes | Address of the API, without a slash at the end |
+| `NEXT_PUBLIC_API_URL` | On your computer | Address of the API, without a slash at the end. Leave it out on the live site |
+| `API_URL` | On the live site | Address of the live API. The website passes `/api/v1` requests on to it, so login cookies stay on one address |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | No | Shown on the Support page |
 | `NEXT_PUBLIC_SOCIAL_FACEBOOK_URL`, `..._INSTAGRAM_URL`, `..._YOUTUBE_URL`, `..._X_URL` | No | Footer links |
+
+### Put it online (Vercel)
+
+1. Deploy the API first (see its README).
+2. Import this repository in Vercel and set `API_URL` to the API's address. Don't set `NEXT_PUBLIC_API_URL`.
+3. Deploy, then set `WEB_ORIGIN` and `BETTER_AUTH_URL` on the API to this website's address and redeploy the API.
+
+`API_URL` is read during the build, so redeploy the website after changing it.
 
 ### Commands
 

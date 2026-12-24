@@ -1,12 +1,9 @@
-﻿import { fetchFromServer } from "@/lib/fetch";
+﻿import { getApiBaseUrl } from "@/lib/api-url";
+import { fetchFromServer } from "@/lib/fetch";
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 
-// Public URL of the Express API (origin only, no trailing slash).
-// Configure it in web/.env as NEXT_PUBLIC_API_URL.
-const apiBaseUrl = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"
-).replace(/\/$/, "");
+const apiBaseUrl = getApiBaseUrl();
 
 export const authClient = createAuthClient({
   // Must be the API origin; Better Auth appends basePath below.

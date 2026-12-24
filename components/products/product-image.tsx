@@ -12,6 +12,7 @@ const FALLBACK_IMAGE = "/no-photo.svg"
 export function ProductImage({
   src,
   alt,
+  onError,
   ...props
 }: Omit<ImageProps, "src"> & { src: string }) {
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null)
@@ -23,7 +24,10 @@ export function ProductImage({
       src={url}
       alt={alt}
       unoptimized={!url.startsWith("https://images.unsplash.com/")}
-      onError={() => setFailedSrc(src)}
+      onError={(event) => {
+        setFailedSrc(src)
+        onError?.(event)
+      }}
     />
   )
 }

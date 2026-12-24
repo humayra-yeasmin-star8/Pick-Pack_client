@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from "@/lib/api-url"
 import type { PaginationMeta } from "@/lib/admin/types"
 import type {
   AssistantReply,
@@ -9,9 +10,7 @@ import type {
   OrderStats,
 } from "@/lib/customer/types"
 
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"
-).replace(/\/$/, "")
+const API_BASE_URL = getApiBaseUrl()
 
 export class CustomerApiError extends Error {
   readonly code: string

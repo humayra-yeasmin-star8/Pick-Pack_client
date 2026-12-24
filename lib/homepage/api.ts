@@ -6,14 +6,9 @@
   HomepageStore,
   HomepageTrustItem,
 } from "./types";
-
-const DEFAULT_API_URL = "http://localhost:5000";
+import { getApiBaseUrl } from "@/lib/api-url";
 
 type ApiEnvelope = { data?: unknown };
-
-function getApiBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "");
-}
 
 /** Null means the section could not be loaded. */
 async function fetchHomepageSection<T>(

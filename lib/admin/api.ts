@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from "@/lib/api-url";
 import { fetchFromServer } from "@/lib/fetch";
 import type {
   AccountStatus,
@@ -14,12 +15,6 @@ import type {
   DashboardSummary,
   PaginationMeta,
 } from "./types";
-
-const DEFAULT_API_URL = "http://localhost:5000";
-
-export function getApiBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "");
-}
 
 export class AdminApiError extends Error {
   readonly status: number;

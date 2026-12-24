@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from "@/lib/api-url"
+
 export type SaleMessage = {
   id: string
   product: string
@@ -15,16 +17,10 @@ type DiscountsApiResponse = {
   data?: unknown
 }
 
-const DEFAULT_API_URL = "http://localhost:5000"
-
 export async function fetchActiveDiscounts(
   signal?: AbortSignal
 ): Promise<SaleMessage[]> {
-  const apiBaseUrl = (
-    process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
-  ).replace(/\/$/, "")
-
-  const response = await fetch(`${apiBaseUrl}/api/v1/discounts/active`, {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/discounts/active`, {
     signal,
     cache: "no-store",
   })

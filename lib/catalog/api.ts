@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from "@/lib/api-url";
 import { fetchFromServer } from "@/lib/fetch";
 import type {
   CatalogCollection,
@@ -7,7 +8,7 @@ import type {
   PublicStore,
 } from "./types";
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000").replace(/\/$/, "");
+const API_BASE_URL = getApiBaseUrl();
 
 export class CatalogApiError extends Error {
   readonly status: number;

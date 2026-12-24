@@ -28,3 +28,9 @@ export function toAuthUser(value: unknown): AuthUser | null {
     image: typeof record.image === "string" ? record.image : null,
   };
 }
+
+/** True when an admin has blocked this account. */
+export function isBlockedUser(value: unknown): boolean {
+  const status = (value as { status?: unknown } | null | undefined)?.status;
+  return typeof status === "string" && status.trim().toLowerCase() === "blocked";
+}

@@ -6,11 +6,10 @@ import { ImagePlusIcon } from "lucide-react";
 
 import { Spinner } from "@/components/common/skeletons";
 import { ProductImage } from "@/components/products/product-image";
+import { preparePhoto } from "@/lib/photo";
 import { storeManagerApi } from "@/lib/store-manager/api";
 import type { ProductCategory, ProductInput, StoreManagerProduct } from "@/lib/store-manager/api";
 
-const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const UNITS = ["kg", "500g", "1L", "500ml", "pcs", "dozen", "pack"];
 
 const INPUT_CLASS =
@@ -38,48 +37,35 @@ function Field({
   );
 }
 
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("Could not read this photo."));
-    reader.readAsDataURL(file);
-  });
-}
-
 function PhotoField({
   imageUrl,
   onChange,
   onBusyChange,
+  error,
+  onErrorChange,
 }: {
   imageUrl: string | null;
   onChange: (url: string | null) => void;
   onBusyChange: (busy: boolean) => void;
+  /** Why the last chosen photo was not uploaded. */
+  error: string | null;
+  onErrorChange: (error: string | null) => void;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
 
   async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     // Lets the same file be chosen again after an error.
     event.target.value = "";
     if (!file) return;
-    if (!IMAGE_TYPES.includes(file.type)) {
-      setError("Choose a JPG, PNG, WebP or GIF photo.");
-      return;
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setError("This photo is larger than 3 MB. Choose a smaller one.");
-      return;
-    }
-    setError(null);
+    onErrorChange(null);
     setIsUploading(true);
     onBusyChange(true);
     try {
-      onChange(await storeManagerApi.uploadImage(await readAsDataUrl(file)));
+      onChange(await storeManagerApi.uploadImage(await preparePhoto(file)));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not upload this photo.");
+      onErrorChange(cause instanceof Error ? cause.message : "Could not upload this photo.");
     } finally {
       setIsUploading(false);
       onBusyChange(false);
@@ -103,7 +89,7 @@ function PhotoField({
           <input
             ref={inputRef}
             type="file"
-            accept={IMAGE_TYPES.join(",")}
+            accept="image/*"
             onChange={handleFile}
             aria-label="Product photo"
             className="sr-only"
@@ -129,10 +115,13 @@ function PhotoField({
               </button>
             ) : null}
           </div>
-          <p className="mt-2 text-xs text-console-muted">JPG, PNG, WebP or GIF, up to 3 MB.</p>
+          <p className="mt-2 text-xs text-console-muted">Any photo up to 30 MB. Large photos are made smaller for you.</p>
           {error ? (
             <p role="alert" className="mt-1 text-xs font-semibold text-red-600">
-              {error}
+              {error}{" "}
+              <button type="button" onClick={() => onErrorChange(null)} className="underline">
+                {imageUrl ? "Keep the current photo" : "Continue without a photo"}
+              </button>
             </p>
           ) : null}
         </div>
@@ -157,6 +146,7 @@ export function ProductForm({
 }) {
   const [imageUrl, setImageUrl] = React.useState(product?.imageUrl ?? null);
   const [isUploading, setIsUploading] = React.useState(false);
+  const [photoError, setPhotoError] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -168,6 +158,10 @@ export function ProductForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (photoError) {
+      setError("Your photo was not uploaded. Choose another one, or use the link under the photo to continue.");
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const read = (name: string) => String(form.get(name) ?? "").trim();
     const price = Number(read("price"));
@@ -209,7 +203,16 @@ export function ProductForm({
       </p>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <PhotoField imageUrl={imageUrl} onChange={setImageUrl} onBusyChange={setIsUploading} />
+        <PhotoField
+          imageUrl={imageUrl}
+          onChange={setImageUrl}
+          onBusyChange={setIsUploading}
+          error={photoError}
+          onErrorChange={(message) => {
+            setPhotoError(message);
+            setError(null);
+          }}
+        />
         <Field label="Name">
           <input name="name" defaultValue={product?.name} required maxLength={120} className={INPUT_CLASS} />
         </Field>

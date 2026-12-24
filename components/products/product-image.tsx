@@ -3,8 +3,7 @@
 import Image, { type ImageProps } from "next/image"
 import * as React from "react"
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80"
+const FALLBACK_IMAGE = "/no-photo.svg"
 
 /**
  * Product photo that copes with any address a store manager enters. next/image

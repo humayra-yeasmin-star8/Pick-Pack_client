@@ -34,6 +34,7 @@ export type HomepageProduct = {
   imageUrl: string;
   rating: number;
   reviewCount: number;
+  stockQuantity: number;
   inStock: boolean;
   tag?: string;
 };

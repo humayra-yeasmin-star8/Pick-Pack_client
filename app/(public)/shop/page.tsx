@@ -4,85 +4,30 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 
+import { Pagination } from "@/components/admin/pagination";
 import { ProductCard } from "@/components/home/product-card";
+import { ShopFilters, SORT_OPTIONS } from "@/components/products/shop-filters";
 import { Button } from "@/components/ui/button";
 import { fetchCollections, fetchProducts } from "@/lib/catalog/api";
-import type { CatalogCollection, CatalogProduct } from "@/lib/catalog/types";
+import type {
+  CatalogCollection,
+  CatalogPagination,
+  CatalogProduct,
+  ProductFilters,
+} from "@/lib/catalog/types";
 import { cn } from "@/lib/utils";
 
-const PRODUCT_IMAGE_FALLBACK =
-  "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80";
+const PAGE_SIZE = 12;
 
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
-function matchesCollectionRule(product: CatalogProduct, collectionSlug: string): boolean {
-  const slug = collectionSlug.toLowerCase();
-  const haystack = `${product.name} ${product.description} ${product.categoryName} ${product.tag ?? ""}`.toLowerCase();
-
-  if (slug === "special-offers" || slug === "best-deals") {
-    return (product.discountPercent ?? 0) > 0 || (product.originalPrice ?? 0) > product.price;
-  }
-  if (slug === "freshly-picked" || slug === "fresh-picks") {
-    return ["fruit", "vegetable", "fresh", "green", "leaf", "veg"].some((k) => haystack.includes(k));
-  }
-  if (slug === "new-arrivals") {
-    return true;
-  }
-  if (slug === "best-sellers" || slug === "popular") {
-    return true;
-  }
-
-  return false;
-}
-
-function isMerchandisingCollection(slug: string): boolean {
-  return [
-    "best-sellers",
-    "popular",
-    "freshly-picked",
-    "fresh-picks",
-    "daily-essentials",
-    "budget-friendly",
-    "healthy-choices",
-    "new-arrivals",
-    "special-offers",
-    "best-deals",
-    "seasonal-favorites",
-  ].includes(slug.toLowerCase());
-}
-
-function productMatchesQuery(product: CatalogProduct, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  const haystack = [product.name, product.description, product.categoryName, product.storeName, product.unit, product.tag ?? ""]
-    .join(" ")
-    .toLowerCase();
-  return haystack.includes(q);
-}
-
-function productMatchesCategory(product: CatalogProduct, category: string, collections: CatalogCollection[]): boolean {
-  const value = category.trim().toLowerCase();
-  if (!value) return true;
-
-  const matchedCollection = collections.find(
-    (c) => c.slug.toLowerCase() === value || c.id.toLowerCase() === value || slugify(c.name) === value,
-  );
-
-  if (matchedCollection) {
-    const byId = product.categoryId && product.categoryId === matchedCollection.id;
-    const byName = slugify(product.categoryName) === matchedCollection.slug || slugify(product.categoryName) === slugify(matchedCollection.name);
-    if (byId || byName) return true;
-  }
-
-  const productCategorySlug = slugify(product.categoryName);
-  return productCategorySlug === value || product.categoryId?.toLowerCase() === value || productCategorySlug.includes(value);
-}
+/** Themed links from the menus, expressed as filters. Others show everything. */
+const COLLECTION_FILTERS: Record<string, ProductFilters & { sort?: string }> = {
+  "special-offers": { onSale: true },
+  "best-deals": { onSale: true },
+  "freshly-picked": { category: "fruits-vegetables" },
+  "fresh-picks": { category: "fruits-vegetables" },
+  "budget-friendly": { sort: "price-asc" },
+  "new-arrivals": { sort: "newest" },
+};
 
 function SkeletonCard() {
   return (
@@ -145,103 +90,96 @@ function ShopContent() {
   const qParam = searchParams.get("q") ?? "";
   const categoryParam = searchParams.get("category") ?? "";
   const collectionParam = searchParams.get("collection") ?? "";
-  const productParam = searchParams.get("product") ?? "";
+  const minPrice = searchParams.get("minPrice") ?? "";
+  const maxPrice = searchParams.get("maxPrice") ?? "";
+  const inStock = searchParams.get("inStock") === "true";
+  const page = Math.max(1, Math.trunc(Number(searchParams.get("page"))) || 1);
 
-  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const theme = COLLECTION_FILTERS[collectionParam.toLowerCase()];
+  const sortOption =
+    SORT_OPTIONS.find((o) => o.value === (searchParams.get("sort") ?? theme?.sort)) ?? SORT_OPTIONS[0];
+
   const [collections, setCollections] = useState<CatalogCollection[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [result, setResult] = useState<{
+    key: string;
+    products: CatalogProduct[];
+    pagination?: CatalogPagination;
+    error?: string;
+  } | null>(null);
 
   useEffect(() => {
-    let mounted = true;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const [productResult, collectionResult] = await Promise.all([fetchProducts(), fetchCollections()]);
-        if (!mounted) return;
-        setProducts(productResult);
-        setCollections(collectionResult);
-      } catch (err) {
-        if (!mounted) return;
-        setError(err instanceof Error ? err.message : "Failed to load products.");
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-
-    void load();
-    return () => {
-      mounted = false;
-    };
+    // The collection buttons are optional; the products still load without them.
+    fetchCollections().then(setCollections, () => undefined);
   }, []);
+
+  const filters: ProductFilters = {
+    q: qParam,
+    category: categoryParam || theme?.category,
+    onSale: theme?.onSale,
+    minPrice,
+    maxPrice,
+    inStock,
+    sortBy: sortOption.sortBy,
+    sortOrder: sortOption.sortOrder,
+    page,
+    pageSize: PAGE_SIZE,
+  };
+  // Doubles as the request and the check that a result is for these filters.
+  const requestKey = JSON.stringify([filters, reloadToken]);
+
+  useEffect(() => {
+    let active = true;
+    const [requested] = JSON.parse(requestKey) as [ProductFilters];
+    fetchProducts(requested).then(
+      (data) => active && setResult({ key: requestKey, ...data }),
+      (err: unknown) =>
+        active &&
+        setResult({
+          key: requestKey,
+          products: [],
+          error: err instanceof Error ? err.message : "Failed to load products.",
+        }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [requestKey]);
+
+  const loading = result?.key !== requestKey;
+  const products = result?.products ?? [];
+  const pagination = result?.pagination;
+  const error = loading ? undefined : result?.error;
+  const totalItems = pagination?.totalItems ?? 0;
 
   const activeCollection = useMemo(() => {
     const value = (collectionParam || categoryParam).toLowerCase();
-    if (!value) return null;
-    return collections.find((c) => c.slug.toLowerCase() === value || c.id.toLowerCase() === value) ?? null;
+    return collections.find((c) => c.slug.toLowerCase() === value) ?? null;
   }, [collections, collectionParam, categoryParam]);
 
-  const filteredProducts = useMemo(() => {
-    let result = products;
-
-    if (productParam) {
-      result = result.filter((p) => p.id === productParam);
-    }
-
-    if (qParam.trim()) {
-      result = result.filter((p) => productMatchesQuery(p, qParam));
-    }
-
-    if (categoryParam) {
-      result = result.filter((p) => productMatchesCategory(p, categoryParam, collections));
-    }
-
-    if (collectionParam) {
-      const slug = collectionParam.toLowerCase();
-      const matched = collections.find((c) => c.slug.toLowerCase() === slug || c.id.toLowerCase() === slug);
-      if (matched) {
-        result = result.filter((p) => {
-          const byId = p.categoryId && p.categoryId === matched.id;
-          const byName = slugify(p.categoryName) === matched.slug || slugify(p.categoryName) === slugify(matched.name);
-          return byId || byName;
-        });
-      } else if (isMerchandisingCollection(slug)) {
-        const ruleMatched = result.filter((p) => matchesCollectionRule(p, slug));
-        // For merchandising collections, keep real matching products; if none match the rule, show all real products.
-        if (ruleMatched.length > 0) result = ruleMatched;
-      } else {
-        result = result.filter((p) => slugify(p.categoryName) === slug || p.categoryId?.toLowerCase() === slug);
-      }
-    }
-
-    return result;
-  }, [products, productParam, qParam, categoryParam, collectionParam, collections]);
-
-  function updateParams(next: { q?: string; category?: string; collection?: string; product?: string }) {
+  /** Any filter change goes back to page 1 unless a page is given. */
+  function updateParams(next: Record<string, string>) {
     const params = new URLSearchParams(searchParams.toString());
-
-    (Object.keys(next) as Array<keyof typeof next>).forEach((key) => {
-      const value = next[key];
-      if (value === undefined) return;
-      if (value === "") params.delete(key);
-      else params.set(key, value);
-    });
-
+    params.delete("page");
+    for (const [key, value] of Object.entries(next)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
     const qs = params.toString();
     router.push(qs ? `${pathname}?${qs}` : pathname);
   }
 
   function onSearchSubmit(value: string) {
-    updateParams({ q: value, product: "" });
+    updateParams({ q: value });
   }
 
   function clearFilters() {
     router.push(pathname);
   }
 
-  const hasActiveFilters = Boolean(qParam || categoryParam || collectionParam || productParam);
+  const hasActiveFilters = Boolean(
+    qParam || categoryParam || collectionParam || minPrice || maxPrice || inStock,
+  );
 
   const pageTitle = activeCollection?.name
     ? activeCollection.name
@@ -274,7 +212,7 @@ function ShopContent() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => updateParams({ category: "", collection: "", product: "" })}
+                onClick={() => updateParams({ category: "", collection: "" })}
                 className={cn(
                   "inline-flex min-h-9 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors",
                   !categoryParam && !collectionParam
@@ -290,7 +228,7 @@ function ShopContent() {
                   <button
                     key={collection.id}
                     type="button"
-                    onClick={() => updateParams({ category: collection.slug, collection: "", product: "" })}
+                    onClick={() => updateParams({ category: collection.slug, collection: "" })}
                     className={cn(
                       "inline-flex min-h-9 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors",
                       active
@@ -302,6 +240,16 @@ function ShopContent() {
                   </button>
                 );
               })}
+            </div>
+
+            <div className="mt-2 border-t border-brand-border/70 pt-5">
+              <ShopFilters
+                minPrice={minPrice}
+                maxPrice={maxPrice}
+                inStock={inStock}
+                sort={sortOption.value}
+                onChange={updateParams}
+              />
             </div>
 
             {hasActiveFilters ? (
@@ -322,9 +270,14 @@ function ShopContent() {
                     Collection: {collectionParam.replace(/-/g, " ")}
                   </span>
                 ) : null}
-                {productParam ? (
+                {minPrice || maxPrice ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-brand-yellow-soft px-3 py-1 text-xs font-semibold text-brand-ink">
-                    Selected product
+                    Price: ৳{minPrice || 0} {maxPrice ? `to ৳${maxPrice}` : "and up"}
+                  </span>
+                ) : null}
+                {inStock ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-green-soft px-3 py-1 text-xs font-semibold text-brand-green">
+                    In stock
                   </span>
                 ) : null}
                 <button
@@ -343,7 +296,7 @@ function ShopContent() {
         <div className="mt-8">
           <div className="mb-5 flex items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground">
-              {loading ? "Loading products..." : `${filteredProducts.length} product${filteredProducts.length === 1 ? "" : "s"} found`}
+              {loading ? "Loading products..." : `${totalItems} product${totalItems === 1 ? "" : "s"} found`}
             </p>
           </div>
 
@@ -353,7 +306,7 @@ function ShopContent() {
               <p className="mt-2 text-sm text-red-600">{error}</p>
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => setReloadToken((token) => token + 1)}
                 className="mt-4 inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50"
               >
                 Try again
@@ -365,7 +318,7 @@ function ShopContent() {
                 <SkeletonCard key={i} />
               ))}
             </div>
-          ) : filteredProducts.length === 0 ? (
+          ) : products.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-brand-border bg-white px-6 py-14 text-center">
               <p className="text-base font-bold text-brand-ink">No products found</p>
               <p className="mt-2 text-sm text-muted-foreground">
@@ -384,16 +337,16 @@ function ShopContent() {
               ) : null}
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={{
-                    ...product,
-                    imageUrl: product.imageUrl || PRODUCT_IMAGE_FALLBACK,
-                  }}
-                />
-              ))}
+            <div className="space-y-8">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+              <Pagination
+                pagination={pagination}
+                onPageChange={(nextPage) => updateParams({ page: String(nextPage) })}
+              />
             </div>
           )}
         </div>

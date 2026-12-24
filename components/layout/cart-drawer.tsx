@@ -12,6 +12,8 @@ import {
   XIcon,
 } from "lucide-react"
 
+import { CartLine } from "@/components/cart/cart-line"
+import { CartTotals } from "@/components/cart/cart-totals"
 import { useAuth } from "@/components/providers/auth-provider"
 import { useCart } from "@/components/providers/cart-provider"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -24,9 +26,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { formatBdt, groupCartItemsByStore } from "@/lib/cart/cart"
+import { groupCartItemsByStore } from "@/lib/cart/cart"
 import { cn } from "@/lib/utils"
-import { ChevronUpIcon, ChevronDownIcon } from "lucide-react"
 
 type CartDrawerProps = {
   className?: string
@@ -61,102 +62,7 @@ export function CartDrawer({ className }: CartDrawerProps) {
       : "Cart, empty"
 
   const groups = React.useMemo(() => groupCartItemsByStore(items), [items])
-  const estimatedTotal = React.useMemo(
-    () => groups.reduce((total, group) => total + group.subtotal, 0),
-    [groups]
-  )
   const storeCount = groups.length
-
-  // Render item row for a single cart item with quantity controls
-  function ItemRow({ item }: { item: CartItem }) {
-    const handleIncrement = React.useCallback(
-      async () => {
-        const success = await useCart().updateQuantity(item.id, item.quantity + 1)
-        if (!success) {
-          // Could show error toast here
-        }
-      },
-      [item.id]
-    )
-
-    const handleDecrement = React.useCallback(
-      async () => {
-        if (item.quantity <= 1) {
-          const success = await useCart().removeItem(item.id)
-          if (!success) {
-            // Could show error toast here
-          }
-          return
-        }
-        const success = await useCart().updateQuantity(item.id, item.quantity - 1)
-        if (!success) {
-          // Could show error toast here
-        }
-      },
-      [item.id]
-    )
-
-    return (
-      <li
-        key={item.id}
-        className="flex items-start gap-3 px-3.5 py-3"
-      >
-        <span
-          aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-yellow-soft text-brand-ink"
-        >
-          <ShoppingBasketIcon className="size-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-brand-ink">
-            {item.name}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {item.storeName}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleDecrement}
-            className={cn(
-              "rounded-xl border px-2.5 py-1.5 text-[11px] font-bold text-danger hover:bg-red-50 hover:text-red-600 transition-colors",
-              "size-10"
-            )}
-            disabled={item.quantity <= 1}
-            aria-label="Decrease quantity"
-          >
-            −
-          </button>
-          <span className="min-w-[40px] text-center font-semibold text-brand-ink">
-            {item.quantity}
-          </span>
-          <button
-            onClick={handleIncrement}
-            className={cn(
-              "rounded-xl border px-2.5 py-1.5 text-[11px] font-bold text-success hover:bg-green-50 hover:text-green-600 transition-colors",
-              "size-10"
-            )}
-            aria-label="Increase quantity"
-          >
-            +
-          </button>
-        </div>
-        <p className="shrink-0 text-sm font-bold text-brand-ink">
-          {formatBdt(item.unitPrice * item.quantity)}
-        </p>
-        <button
-          onClick={() => useCart().removeItem(item.id)}
-          className={cn(
-            "rounded-full bg-white/90 px-2 py-1 text-[10px] font-semibold text-danger hover:bg-red-100 hover:text-red-600 transition-colors",
-            "size-4"
-          )}
-          aria-label="Remove item"
-        >
-          <XIcon className="size-3" aria-hidden="true" />
-        </button>
-      </li>
-    )
-  }
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -164,7 +70,7 @@ export function CartDrawer({ className }: CartDrawerProps) {
         aria-label={ariaLabel}
         title={ariaLabel}
         className={cn(
-          "group relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-brand-brand bg-card/80 text-brand-ink shadow-sm transition-all duration-200 outline-none hover:-translate-y-0.5 hover:border-brand-green/30 hover:bg-brand-green-soft hover:text-brand-green focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:-translate-y-0.5 aria-expanded:border-brand-green/40 aria-expanded:bg-brand-green-soft aria-expanded:text-brand-green",
+          "group relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-brand-border bg-card/80 text-brand-ink shadow-sm transition-all duration-200 outline-none hover:-translate-y-0.5 hover:border-brand-green/30 hover:bg-brand-green-soft hover:text-brand-green focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:-translate-y-0.5 aria-expanded:border-brand-green/40 aria-expanded:bg-brand-green-soft aria-expanded:text-brand-green",
           className
         )}
       >
@@ -185,7 +91,7 @@ export function CartDrawer({ className }: CartDrawerProps) {
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="w-[min(92vw,27rem)] gap-0 border-l border-brand-brand bg-brand-cream p-0 text-brand-ink data-[side=right]:w-[min(92vw,27rem)] data-[side=right]:sm:max-w-[27rem]"
+        className="w-[min(92vw,27rem)] gap-0 border-l border-brand-border bg-brand-cream p-0 text-brand-ink data-[side=right]:w-[min(92vw,27rem)] data-[side=right]:sm:max-w-[27rem]"
       >
         <SheetHeader className="flex flex-row items-center justify-between gap-3 border-b border-brand-border/80 px-4 py-4">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -278,65 +184,7 @@ export function CartDrawer({ className }: CartDrawerProps) {
                   </div>
                   <ul className="divide-y divide-brand-border/70">
                     {group.items.map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-start gap-3 px-3.5 py-3"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-yellow-soft text-brand-ink"
-                        >
-                          <ShoppingBasketIcon className="size-5" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-brand-ink">
-                            {item.name}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {formatBdt(item.unitPrice)} × {item.quantity}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => useCart().updateQuantity(item.id, item.quantity + 1)}
-                            className={cn(
-                              "rounded-xl border px-2.5 py-1.5 text-[11px] font-bold text-success hover:bg-green-50 hover:text-green-600 transition-colors",
-                              "size-10"
-                            )}
-                            aria-label="Increase quantity"
-                            disabled={item.quantity >= 99}
-                          >
-                            +
-                          </button>
-                          <span className="min-w-[40px] text-center font-semibold text-brand-ink">
-                            {item.quantity}
-                          </span>
-                          <button
-                            onClick={() => useCart().updateQuantity(item.id, Math.max(0, item.quantity - 1))}
-                            className={cn(
-                              "rounded-xl border px-2.5 py-1.5 text-[11px] font-bold text-danger hover:bg-red-50 hover:text-red-600 transition-colors",
-                              "size-10"
-                            )}
-                            aria-label="Decrease quantity"
-                            disabled={item.quantity <= 1}
-                          >
-                            −
-                          </button>
-                        </div>
-                        <p className="shrink-0 text-sm font-bold text-brand-ink">
-                          {formatBdt(item.unitPrice * item.quantity)}
-                        </p>
-                        <button
-                          onClick={() => useCart().removeItem(item.id)}
-                          className={cn(
-                            "rounded-full bg-white/90 px-2 py-1 text-[10px] font-semibold text-danger hover:bg-red-100 hover:text-red-600 transition-colors",
-                            "size-4"
-                          )}
-                          aria-label="Remove item"
-                        >
-                          <XIcon className="size-3" aria-hidden="true" />
-                        </button>
-                      </li>
+                      <CartLine key={item.id} item={item} />
                     ))}
                   </ul>
                 </section>
@@ -347,14 +195,7 @@ export function CartDrawer({ className }: CartDrawerProps) {
 
         {groups.length > 0 && (
           <div className="mt-auto space-y-3 border-t border-brand-border/80 bg-card/70 px-4 py-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold text-muted-foreground">
-                Estimated total
-              </span>
-              <span className="text-base font-extrabold text-brand-ink">
-                {formatBdt(estimatedTotal)}
-              </span>
-            </div>
+            <CartTotals />
             <p className="text-[11px] leading-4 text-muted-foreground">
               Final prices, discounts, and stock are confirmed at checkout.
             </p>

@@ -96,12 +96,10 @@ export function LoginForm() {
     const user = toAuthUser(data?.user);
     showToast("Logged in successfully.", "success");
     const next = searchParams.get("next");
-    const destination =
-      next && next.startsWith("/")
-        ? next
-        : user
-          ? DASHBOARD_PATH_BY_ROLE[user.role]
-          : "/";
+    const destination = getSafeRedirectPath(
+      next,
+      user ? DASHBOARD_PATH_BY_ROLE[user.role] : "/",
+    );
     router.push(destination);
     router.refresh();
   }

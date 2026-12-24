@@ -11,21 +11,6 @@ import { fetchCollections, fetchProducts } from "@/lib/catalog/api";
 import type { CatalogCollection, CatalogProduct } from "@/lib/catalog/types";
 import { cn } from "@/lib/utils";
 
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
-function matchesCategory(product: CatalogProduct, collection: CatalogCollection): boolean {
-  const byId = Boolean(product.categoryId && product.categoryId === collection.id);
-  const bySlug =
-    slugify(product.categoryName) === collection.slug || slugify(product.categoryName) === slugify(collection.name);
-  return byId || bySlug;
-}
-
 function SkeletonCollectionCard() {
   return (
     <div className="overflow-hidden rounded-2xl border border-brand-border/60 bg-white shadow-sm">
@@ -45,7 +30,11 @@ function CollectionsContent() {
   const selectedSlug = searchParams.get("category") ?? searchParams.get("collection") ?? "";
 
   const [collections, setCollections] = useState<CatalogCollection[]>([]);
-  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [loadedProducts, setLoadedProducts] = useState<{
+    slug: string;
+    products: CatalogProduct[];
+    total: number;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,10 +45,9 @@ function CollectionsContent() {
       setLoading(true);
       setError(null);
       try {
-        const [collectionResult, productResult] = await Promise.all([fetchCollections(), fetchProducts()]);
+        const collectionResult = await fetchCollections();
         if (!mounted) return;
         setCollections(collectionResult);
-        setProducts(productResult);
       } catch (err) {
         if (!mounted) return;
         setError(err instanceof Error ? err.message : "Failed to load collections.");
@@ -80,10 +68,27 @@ function CollectionsContent() {
     return collections.find((c) => c.slug.toLowerCase() === value || c.id.toLowerCase() === value) ?? null;
   }, [collections, selectedSlug]);
 
-  const selectedProducts = useMemo(() => {
-    if (!selectedCollection) return [];
-    return products.filter((p) => matchesCategory(p, selectedCollection));
-  }, [products, selectedCollection]);
+  const activeSlug = selectedCollection?.slug;
+  useEffect(() => {
+    if (!activeSlug) return;
+    let active = true;
+    fetchProducts({ category: activeSlug, pageSize: 8 }).then(
+      ({ products, pagination }) =>
+        active &&
+        setLoadedProducts({
+          slug: activeSlug,
+          products,
+          total: pagination?.totalItems ?? products.length,
+        }),
+      () => active && setLoadedProducts({ slug: activeSlug, products: [], total: 0 }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [activeSlug]);
+
+  const productsReady = loadedProducts?.slug === activeSlug;
+  const selectedProducts = productsReady ? (loadedProducts?.products ?? []) : [];
 
   function selectCollection(slug: string) {
     const params = new URLSearchParams(searchParams.toString());
@@ -218,9 +223,11 @@ function CollectionsContent() {
                   {selectedCollection.name}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {selectedProducts.length > 0
-                    ? `Showing ${selectedProducts.length} matching product${selectedProducts.length === 1 ? "" : "s"} from this collection.`
-                    : "No matching products were found in the current product list for this collection."}
+                  {!productsReady
+                    ? "Loading products..."
+                    : selectedProducts.length > 0
+                      ? `Showing ${selectedProducts.length} of ${loadedProducts?.total ?? 0} products in this collection.`
+                      : "No products are available in this collection yet."}
                 </p>
               </div>
               <Link

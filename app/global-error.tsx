@@ -8,7 +8,11 @@ import { PRIMARY_BUTTON } from "@/components/customer/page-shell"
 export default function GlobalError({ retry }: { retry: () => void }) {
   return (
     <html lang="en">
-      <body className="flex min-h-svh flex-col">
+      {/* The site font comes from the layout, so use the device's own here. */}
+      <body
+        className="flex min-h-svh flex-col"
+        style={{ fontFamily: "system-ui, sans-serif" }}
+      >
         <title>Something went wrong | Pick&Pack</title>
         <StatusPage
           code="Oops"

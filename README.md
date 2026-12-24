@@ -16,6 +16,7 @@ Small grocery stores rarely have their own online shop. Pick&Pack gives them one
 - Shop with search, category and price filters, sorting and pages
 - Store directory, collections and a support page
 - Works on phones, tablets and computers
+- Loading placeholders, clear error messages with a way back, and helpful empty pages
 
 **Customers**
 - Register and log in with email or Google

@@ -31,6 +31,9 @@ import { formatBdt } from "@/lib/utils"
 
 const CUSTOMER_ROLES = ["customer"] as const
 
+/** Failures that say nothing about the cart, so the form stays as it is. */
+const SERVER_TROUBLE = new Set(["NETWORK", "INTERNAL_ERROR", "REQUEST_FAILED"])
+
 const PAYMENT_METHODS = [
   {
     value: "cod",
@@ -110,7 +113,10 @@ function CheckoutContent() {
         error instanceof Error ? error.message : "Could not place your order."
       )
       setIsPlacing(false)
-      if (error instanceof CustomerApiError && error.code !== "NETWORK") {
+      if (
+        error instanceof CustomerApiError &&
+        !SERVER_TROUBLE.has(error.code)
+      ) {
         // Prices or stock may have moved; show what the server has now.
         cart.reload()
         preview.reload()

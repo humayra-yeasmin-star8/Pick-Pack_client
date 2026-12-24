@@ -1,16 +1,20 @@
+const LOCAL_HOSTS = ["localhost", "127.0.0.1"]
+
 /**
  * Address of the API, without a slash at the end.
  *
  * - On your computer, both sides use NEXT_PUBLIC_API_URL.
- * - On the live site only API_URL is set. Pages built on the server call the
- *   API directly, and the browser calls this website, which passes the request
- *   on (see next.config.ts). That keeps the login cookie on one address.
+ * - On the live site, pages built on the server call API_URL directly, and the
+ *   browser always calls this website, which passes the request on (see
+ *   next.config.ts). Calling the API directly would lose the login cookie.
  */
 export function getApiBaseUrl(): string {
-  const fallback = "http://localhost:5000"
-  const url =
-    typeof window === "undefined"
-      ? process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || fallback
-      : process.env.NEXT_PUBLIC_API_URL || window.location.origin
+  const localUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+  let url = localUrl
+  if (typeof window === "undefined") {
+    url = process.env.API_URL || localUrl
+  } else if (!LOCAL_HOSTS.includes(window.location.hostname)) {
+    url = window.location.origin
+  }
   return url.replace(/\/$/, "")
 }
